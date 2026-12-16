@@ -7,14 +7,24 @@
     --bg-main: #10141c;
     --bg-panel: #1a202b;
     --bg-input: #252d3a;
+
     --text-main: #f0f2f5;
     --text-muted: #9ba5b4;
+
     --accent: #d65b45;
     --accent-hover: #ed725b;
+
     --border: #343e4c;
+
+    /* Modal-Farben */
+    --modal-bg: rgba(26, 32, 43, 0.97);
+    --modal-overlay: rgba(0, 0, 0, 0.76);
+    --modal-accent: #e58b73;
 }
 
-/* Grundlayout */
+/* =================================
+   GRUNDLAYOUT
+   ================================= */
 
 * {
     box-sizing: border-box;
@@ -23,9 +33,12 @@
 body {
     margin: 0;
     padding: 0;
+
     background: var(--bg-main);
     color: var(--text-main);
+
     font-family: Arial, Helvetica, sans-serif;
+
     min-height: 100vh;
 }
 
@@ -34,39 +47,49 @@ input {
     font: inherit;
 }
 
-/* Kopfbereich */
+/* =================================
+   KOPFBEREICH
+   ================================= */
 
 header {
     padding: 20px;
+
     border-bottom: 1px solid var(--border);
     background: var(--bg-panel);
 }
 
 header h1 {
     margin: 0;
+
     font-size: 24px;
     letter-spacing: 1px;
 }
 
 header p {
     margin: 6px 0 0;
+
     color: var(--text-muted);
     font-size: 14px;
 }
 
-/* Hauptinhalt */
+/* =================================
+   HAUPTINHALT
+   ================================= */
 
 main {
     width: 100%;
     max-width: 700px;
+
     margin: 0 auto;
     padding: 20px;
 }
 
 .panel {
     background: var(--bg-panel);
+
     border: 1px solid var(--border);
     border-radius: 12px;
+
     padding: 20px;
     margin-bottom: 18px;
 }
@@ -76,32 +99,55 @@ main {
     font-size: 19px;
 }
 
-/* Buttons */
+/* =================================
+   BUTTONS
+   ================================= */
 
 .btn {
     display: block;
     width: 100%;
+
     padding: 14px;
+
     border: none;
     border-radius: 8px;
+
     background: var(--accent);
     color: white;
+
     font-weight: bold;
     cursor: pointer;
+
+    transition: background 0.2s ease,
+                transform 0.15s ease;
 }
 
 .btn:hover {
     background: var(--accent-hover);
 }
 
-/* Eingabefelder */
+.btn:active {
+    transform: scale(0.98);
+}
+
+.btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* =================================
+   EINGABEFELDER
+   ================================= */
 
 input {
     width: 100%;
+
     padding: 13px;
     margin: 8px 0 14px;
+
     border: 1px solid var(--border);
     border-radius: 8px;
+
     background: var(--bg-input);
     color: var(--text-main);
 }
@@ -110,9 +156,218 @@ input::placeholder {
     color: var(--text-muted);
 }
 
-/* Kleine Bildschirme */
+/* =================================
+   STATUSMELDUNGEN
+   ================================= */
+
+#appMessage {
+    padding: 12px 15px;
+    margin: 0 0 18px;
+
+    border: 1px solid var(--border);
+    border-radius: 8px;
+
+    background: var(--bg-panel);
+    color: var(--text-muted);
+
+    font-size: 14px;
+}
+
+/* =================================
+   ALLGEMEINES MODAL-SYSTEM
+   ================================= */
+
+/* Abgedunkelter, transparenter Hintergrund */
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+
+    z-index: 1000;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    padding: 20px;
+
+    background: var(--modal-overlay);
+
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+
+    animation: modalFadeIn 0.2s ease;
+}
+
+/* Das eigentliche Modal-Fenster */
+
+.game-modal {
+    width: 100%;
+    max-width: 420px;
+    max-height: calc(100vh - 40px);
+
+    overflow-y: auto;
+
+    padding: 30px 24px;
+
+    background: var(--modal-bg);
+
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--accent);
+
+    border-radius: 16px;
+
+    box-shadow:
+        0 20px 60px rgba(0, 0, 0, 0.6),
+        0 0 25px rgba(214, 91, 69, 0.08);
+
+    text-align: center;
+
+    animation: modalSlideIn 0.25s ease;
+}
+
+/* Modal-Überschrift */
+
+.game-modal h2 {
+    margin: 0 0 14px;
+
+    color: var(--text-main);
+
+    font-size: 24px;
+    font-weight: bold;
+}
+
+/* Modal-Beschreibung */
+
+.game-modal p {
+    margin: 0;
+
+    color: var(--text-muted);
+
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+/* Beschriftung des Spielcodes */
+
+.modal-code-label {
+    display: block;
+
+    margin-top: 28px;
+    margin-bottom: 10px;
+
+    color: var(--text-muted);
+
+    font-size: 11px;
+    font-weight: bold;
+
+    letter-spacing: 2px;
+}
+
+/* Spielcode-Anzeige */
+
+.modal-game-code {
+    padding: 18px 10px;
+
+    background: rgba(0, 0, 0, 0.3);
+
+    border: 1px solid rgba(214, 91, 69, 0.4);
+    border-radius: 10px;
+
+    color: var(--modal-accent);
+
+    font-size: 30px;
+    font-weight: bold;
+
+    letter-spacing: 4px;
+
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+
+/* Spielerinformation */
+
+.game-modal .modal-player {
+    margin: 20px 0;
+
+    color: var(--text-main);
+
+    font-size: 14px;
+}
+
+/* Spielcode kopieren */
+
+.modal-copy {
+    margin-top: 18px;
+
+    padding: 15px;
+
+    border-radius: 9px;
+}
+
+/* Weiter-Button */
+
+.modal-close {
+    display: block;
+    width: 100%;
+
+    margin-top: 12px;
+    padding: 14px;
+
+    border: 1px solid var(--border);
+    border-radius: 9px;
+
+    background: transparent;
+
+    color: var(--modal-accent);
+
+    font-size: 15px;
+    font-weight: bold;
+
+    cursor: pointer;
+
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.modal-close:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: var(--accent);
+}
+
+/* =================================
+   MODAL-ANIMATIONEN
+   ================================= */
+
+@keyframes modalFadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes modalSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* =================================
+   KLEINE BILDSCHIRME
+   ================================= */
 
 @media (max-width: 480px) {
+
     main {
         padding: 14px;
     }
@@ -124,5 +379,34 @@ input::placeholder {
     .panel {
         padding: 16px;
     }
+
+    .game-modal {
+        padding: 26px 20px;
+        border-radius: 14px;
+    }
+
+    .game-modal h2 {
+        font-size: 22px;
+    }
+
+    .modal-game-code {
+        font-size: 26px;
+        letter-spacing: 3px;
+    }
 }
 
+/* =================================
+   REDUZIERTE ANIMATIONEN
+   ================================= */
+
+@media (prefers-reduced-motion: reduce) {
+    .modal-overlay,
+    .game-modal {
+        animation: none;
+    }
+
+    .btn,
+    .modal-close {
+        transition: none;
+    }
+}
