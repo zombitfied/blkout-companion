@@ -1,0 +1,13 @@
+
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "blkout-api",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-16",
+  "kv_namespaces": [
+    {
+      "binding": "GAMES",
+      "id": "DEINE_KV_NAMESPACE_ID"
+    }
+  ]
+}
