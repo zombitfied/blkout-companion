@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "harlow_assault_team",
+  "forceId": "harlow_1st_reaction_force",
+  "name": "Assault Team",
+  "cardId": "HFR-6772",
+  "weapons": [
+    {
+      "name": "FAL-32C",
+      "profile": "24”/1",
+      "keywords": [
+        "CQB"
+      ]
+    }
+  ],
+  "specialists": [
+    {
+      "name": "Machine Gunner",
+      "weapon": "P34 | 24”/1",
+      "keywords": [
+        "Cyclic",
+        "Heavy"
+      ]
+    },
+    {
+      "name": "Team Leader",
+      "rule": "When this Model gains a Ready Token it may give it to a Model in this Unit that has already made an Action."
+    }
+  ],
+  "source": {
+    "file": "Unit-Cards-Printable-2026(2).pdf",
+    "page": 2
+  }
+}
