@@ -6,13 +6,27 @@
       "id": "harlow_1st_reaction_force",
       "name": "Harlow 1st Reaction Force",
       "forceFile": "forces/harlow-1st-reaction-force.json",
-      "unitDirectory": "units/harlow/"
+      "units": [
+        "units/harlow/harlow-assault-team.json",
+        "units/harlow/harlow-control-team.json",
+        "units/harlow/harlow-springbok-ai.json",
+        "units/harlow/harlow-crikets.json",
+        "units/harlow/harlow-engineers.json",
+        "units/harlow/harlow-veterans.json"
+      ]
     },
     {
       "id": "manticor_borz_group",
       "name": "Manticor Borz Group",
       "forceFile": "forces/manticor-borz-group.json",
-      "unitDirectory": "units/manticor/"
+      "units": [
+        "units/manticor/manticor-bratva-team.json",
+        "units/manticor/manticor-cyka-team.json",
+        "units/manticor/manticor-insertion-team.json",
+        "units/manticor/manticor-cyka-bravo.json",
+        "units/manticor/manticor-ubiytsa.json",
+        "units/manticor/manticor-ubiytsa-control-team.json"
+      ]
     }
   ]
 }
