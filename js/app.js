@@ -11,7 +11,6 @@ const STORAGE_KEY = "blkout_saved_games";
 // GESPEICHERTE PARTIEN
 // =========================================
 
-// Gespeicherte Partien laden
 function getSavedGames() {
     try {
         return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
@@ -20,7 +19,6 @@ function getSavedGames() {
     }
 }
 
-// Partie lokal speichern
 function saveLocalGame(gameData, playerName) {
     const savedGames = getSavedGames();
 
@@ -70,6 +68,115 @@ function showMessage(message) {
 // ALLGEMEINES MODAL-SYSTEM
 // =========================================
 
+function createModal() {
+    const existingModal = document.querySelector(".modal-overlay");
+
+    if (existingModal) {
+        existingModal.remove();
+    }
+
+    const overlay = document.createElement("div");
+    overlay.className = "modal-overlay";
+
+    const modal = document.createElement("div");
+    modal.className = "game-modal";
+
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+
+    return { overlay, modal };
+}
+
+// =========================================
+// SPIELERNAMEN ABFRAGEN
+// =========================================
+
+function showNameModal() {
+    return new Promise((resolve) => {
+        const { overlay, modal } = createModal();
+
+        const heading = document.createElement("h2");
+        heading.textContent = "Spielername";
+
+        const description = document.createElement("p");
+        description.textContent = "Wie lautet dein Spielername?";
+
+        const input = document.createElement("input");
+        input.type = "text";
+        input.className = "modal-name-input";
+        input.placeholder = "Spielernamen eingeben";
+        input.maxLength = 30;
+        input.autocomplete = "nickname";
+        input.required = true;
+
+        const submitButton = document.createElement("button");
+        submitButton.className = "btn modal-copy";
+        submitButton.textContent = "Weiter";
+
+        const cancelButton = document.createElement("button");
+        cancelButton.className = "modal-close";
+        cancelButton.textContent = "Abbrechen";
+
+        let finished = false;
+
+        function closeModal(value) {
+            if (finished) return;
+
+            finished = true;
+            overlay.remove();
+            resolve(value);
+        }
+
+        function submitName() {
+            const playerName = input.value.trim();
+
+            if (!playerName) {
+                input.focus();
+                input.placeholder = "Bitte einen Namen eingeben";
+                return;
+            }
+
+            closeModal(playerName);
+        }
+
+        submitButton.addEventListener("click", submitName);
+
+        cancelButton.addEventListener("click", () => {
+            closeModal(null);
+        });
+
+        input.addEventListener("keydown", (event) => {
+            if (event.key === "Enter") {
+                submitName();
+            }
+
+            if (event.key === "Escape") {
+                closeModal(null);
+            }
+        });
+
+        overlay.addEventListener("click", (event) => {
+            if (event.target === overlay) {
+                closeModal(null);
+            }
+        });
+
+        modal.append(
+            heading,
+            description,
+            input,
+            submitButton,
+            cancelButton
+        );
+
+        input.focus();
+    });
+}
+
+// =========================================
+// ERFOLGS- UND INFORMATIONSMODALS
+// =========================================
+
 function showModal({
     title,
     message,
@@ -77,32 +184,16 @@ function showModal({
     player = null,
     copyButton = false
 }) {
-    // Verhindert mehrere gleichzeitig geöffnete Modals
-    const existingModal = document.querySelector(".modal-overlay");
+    const { overlay, modal } = createModal();
 
-    if (existingModal) {
-        existingModal.remove();
-    }
-
-    // Hintergrund erstellen
-    const overlay = document.createElement("div");
-    overlay.className = "modal-overlay";
-
-    // Modal-Fenster erstellen
-    const modal = document.createElement("div");
-    modal.className = "game-modal";
-
-    // Überschrift
     const heading = document.createElement("h2");
     heading.textContent = title;
 
-    // Beschreibung
     const description = document.createElement("p");
     description.textContent = message;
 
     modal.append(heading, description);
 
-    // Optional: Spielcode anzeigen
     if (code) {
         const codeLabel = document.createElement("span");
         codeLabel.className = "modal-code-label";
@@ -115,7 +206,6 @@ function showModal({
         modal.append(codeLabel, codeDisplay);
     }
 
-    // Optional: Spieler anzeigen
     if (player) {
         const playerInfo = document.createElement("p");
         playerInfo.className = "modal-player";
@@ -124,7 +214,6 @@ function showModal({
         modal.appendChild(playerInfo);
     }
 
-    // Optional: Spielcode kopieren
     if (copyButton && code) {
         const copy = document.createElement("button");
         copy.className = "btn modal-copy";
@@ -142,28 +231,21 @@ function showModal({
         modal.appendChild(copy);
     }
 
-    // Weiter-Button
     const closeButton = document.createElement("button");
     closeButton.className = "modal-close";
     closeButton.textContent = "Weiter";
 
-    const closeModal = () => {
+    closeButton.addEventListener("click", () => {
         overlay.remove();
-    };
+    });
 
-    closeButton.addEventListener("click", closeModal);
-
-    // Klick außerhalb des Fensters schließt das Modal
     overlay.addEventListener("click", (event) => {
         if (event.target === overlay) {
-            closeModal();
+            overlay.remove();
         }
     });
 
-    // Modal zusammensetzen und anzeigen
     modal.appendChild(closeButton);
-    overlay.appendChild(modal);
-    document.body.appendChild(overlay);
 }
 
 // =========================================
@@ -179,9 +261,9 @@ const gameCodeInput = document.getElementById("gameCode");
 // =========================================
 
 createButton.addEventListener("click", async () => {
-    const playerName = prompt("Wie lautet dein Spielername?");
+    const playerName = await showNameModal();
 
-    if (!playerName || !playerName.trim()) {
+    if (!playerName) {
         return;
     }
 
@@ -189,9 +271,9 @@ createButton.addEventListener("click", async () => {
     showMessage("Partie wird erstellt ...");
 
     try {
-        const result = await createGame(playerName.trim());
+        const result = await createGame(playerName);
 
-        saveLocalGame(result, playerName.trim());
+        saveLocalGame(result, playerName);
 
         showMessage(
             `Partie erstellt! Dein Spielcode lautet: ${result.code}`
@@ -213,7 +295,7 @@ createButton.addEventListener("click", async () => {
 });
 
 // =========================================
-// BESTEHENDER PARTIE BEITRETEN
+// EINER PARTIE BEITRETEN
 // =========================================
 
 joinButton.addEventListener("click", async () => {
@@ -224,9 +306,9 @@ joinButton.addEventListener("click", async () => {
         return;
     }
 
-    const playerName = prompt("Wie lautet dein Spielername?");
+    const playerName = await showNameModal();
 
-    if (!playerName || !playerName.trim()) {
+    if (!playerName) {
         return;
     }
 
@@ -234,9 +316,9 @@ joinButton.addEventListener("click", async () => {
     showMessage("Partie wird gesucht ...");
 
     try {
-        const result = await joinGame(code, playerName.trim());
+        const result = await joinGame(code, playerName);
 
-        saveLocalGame(result, playerName.trim());
+        saveLocalGame(result, playerName);
 
         showMessage(
             `Du bist der Partie ${result.code} beigetreten!`
