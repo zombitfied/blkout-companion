@@ -83,7 +83,7 @@ export default {
 
     try {
       const url = new URL(request.url);
-      const path = url.pathname.replace(/\/+$/, "");
+      const path = url.pathname.replace(/\/+$/, "") || "/";
 
       // API status check
       if (path === "/" && request.method === "GET") {
