@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "manticor_bratva_team",
+  "forceId": "manticor_borz_group",
+  "name": "Bratva Team",
+  "cardId": "MBG-122",
+  "weapons": [
+    {
+      "name": "AKMZ-2",
+      "profile": "24”/1",
+      "keywords": [
+        "Medium"
+      ]
+    }
+  ],
+  "unitRules": [
+    "If at least two Models from this Unit are on the Table, you may roll an additional D10 for Initiative. Use the highest result rolled."
+  ],
+  "specialists": [
+    {
+      "name": "Data Spike"
+    },
+    {
+      "name": "HMG Shield",
+      "weapon": "4-24”/2",
+      "keywords": [
+        "Sustained (2)",
+        "Deployed"
+      ]
+    }
+  ],
+  "source": {
+    "file": "Unit-Cards-Printable-2026(2).pdf",
+    "page": 6
+  }
+}

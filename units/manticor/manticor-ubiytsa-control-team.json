@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "manticor_ubiytsa_control_team",
+  "forceId": "manticor_borz_group",
+  "name": "Ubiytsa Control Team",
+  "cardId": "MBG-125",
+  "weapons": [
+    {
+      "name": "Heavy Rifle",
+      "profile": "12”/1",
+      "keywords": [
+        "AP (3)"
+      ]
+    },
+    {
+      "name": "Boarding Axe",
+      "profile": "2”/1",
+      "keywords": [
+        "Melee",
+        "AP (3)"
+      ]
+    }
+  ],
+  "abilities": [
+    "Low Tech"
+  ],
+  "specialists": [
+    {
+      "name": "Controller",
+      "rule": "One Unit may be Activated after this Unit without spending a Control Point."
+    }
+  ],
+  "source": {
+    "file": "Unit-Cards-Printable-2026(2).pdf",
+    "page": 8
+  }
+}

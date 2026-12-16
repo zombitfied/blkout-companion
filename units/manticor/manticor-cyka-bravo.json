@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "manticor_cyka_bravo",
+  "forceId": "manticor_borz_group",
+  "name": "Cyka Bravo",
+  "cardId": "MBG-126",
+  "weapons": [
+    {
+      "name": "SMG",
+      "profile": "12”/1",
+      "keywords": [
+        "CQB"
+      ]
+    },
+    {
+      "name": "Boarding Axe",
+      "profile": "2”/1",
+      "keywords": [
+        "Melee",
+        "AP (3)"
+      ]
+    }
+  ],
+  "abilities": [
+    "Powered"
+  ],
+  "source": {
+    "file": "Unit-Cards-Printable-2026(2).pdf",
+    "page": 8
+  }
+}

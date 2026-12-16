@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "manticor_ubiytsa",
+  "forceId": "manticor_borz_group",
+  "name": "Ubiytsa",
+  "cardId": "MBG-124",
+  "weapons": [
+    {
+      "name": "Heavy Rifle",
+      "profile": "12”/1",
+      "keywords": [
+        "AP (3)"
+      ]
+    },
+    {
+      "name": "Boarding Axe",
+      "profile": "2”/1",
+      "keywords": [
+        "Melee",
+        "AP (3)"
+      ]
+    }
+  ],
+  "abilities": [
+    "Low Tech"
+  ],
+  "source": {
+    "file": "Unit-Cards-Printable-2026(2).pdf",
+    "page": 8
+  }
+}
