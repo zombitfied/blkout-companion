@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "catalogName": "BLKOUT Companion Data Catalog",
+  "forces": [
+    {
+      "id": "harlow_1st_reaction_force",
+      "name": "Harlow 1st Reaction Force",
+      "forceFile": "forces/harlow-1st-reaction-force.json",
+      "unitDirectory": "units/harlow/"
+    },
+    {
+      "id": "manticor_borz_group",
+      "name": "Manticor Borz Group",
+      "forceFile": "forces/manticor-borz-group.json",
+      "unitDirectory": "units/manticor/"
+    }
+  ]
+}
