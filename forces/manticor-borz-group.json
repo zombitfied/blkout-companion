@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "id": "manticor_borz_group",
+  "name": "Manticor Borz Group",
+  "cardId": "MBG-120",
+  "description": "Manticor prides itself on physical strength, and their combat tactics mirror this. Implacable in their attack, layers of ballistic armor let the soldiers of the Manticor Borz Force shrug off hits that would incapacitate any other force. Practical and methodical, Manticor Borz may not be flashy, but they’ll put you in the ground nonetheless.",
+  "forceRule": "Manticor Borz Group Models ignore the first point of Damage suffered from a Blast Weapon.",
+  "battleDrills": [
+    {
+      "name": "Linked",
+      "text": "When a Model in this Unit makes the Ready Action, one Model in the Unit that has already made an Action may gain a Ready Token instead of the Model making the Action."
+    },
+    {
+      "name": "Targeting Smoke",
+      "text": "Place a Smoke Token within 6” of any Model in this Unit. This Unit will ignore the effects of the Smoke Token during their Activation. Enemy Units will treat the Smoke Token as normal."
+    },
+    {
+      "name": "Thorax Shields",
+      "text": "Models in this Unit gain +1D10 for Armor Checks during this Activation."
+    }
+  ],
+  "armory": [
+    {
+      "name": "Air Burst Rifle",
+      "profile": "24”/1",
+      "keywords": [
+        "Seeking"
+      ]
+    },
+    {
+      "name": "RPG33",
+      "profile": "16”/4",
+      "keywords": [
+        "Blast (1)"
+      ]
+    },
+    {
+      "name": "Strip Grenades",
+      "profile": "6”/2",
+      "keywords": [
+        "Blast (2)"
+      ]
+    },
+    {
+      "name": "Thermite Launcher",
+      "profile": "8”/1",
+      "keywords": [
+        "1 Shot only",
+        "Sustained (6)"
+      ]
+    }
+  ],
+  "unitIds": [
+    "manticor_bratva_team",
+    "manticor_cyka_team",
+    "manticor_insertion_team",
+    "manticor_cyka_bravo",
+    "manticor_ubiytsa",
+    "manticor_ubiytsa_control_team"
+  ],
+  "source": {
+    "file": "Unit-Cards-Printable-2026(2).pdf",
+    "pages": [
+      5,
+      6,
+      7,
+      8
+    ]
+  }
+}
