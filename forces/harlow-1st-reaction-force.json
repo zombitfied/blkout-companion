@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "id": "harlow_1st_reaction_force",
+  "name": "Harlow 1st Reaction Force",
+  "cardId": "HFR-6770",
+  "description": "The strong right arm of The Authority, the Harlow 1st Reaction Force are the elite mercenaries of Harlow Kinetic Solutions. Equipped with jump jets, smart weapons, and combat inorganics, the 1st Reaction Force hits hard, and they hit fast.",
+  "forceRule": "Harlow First Reaction Force Units gain +2 Movement when Sprinting.",
+  "battleDrills": [
+    {
+      "name": "Assaulters",
+      "text": "Models in this Unit cannot be Targeted by Overwatch when Repositioning."
+    },
+    {
+      "name": "Chaff",
+      "text": "Place a Smoke Token (Chaff) within 6” of a Model in this Unit before Activating. Chaff Smoke Tokens Dissipate on a 10+."
+    },
+    {
+      "name": "Stims",
+      "text": "Models in this Unit gain +2 Movement for their Activation."
+    }
+  ],
+  "armory": [
+    {
+      "name": "Boost Jump",
+      "effect": "Model gains Jump (4)"
+    },
+    {
+      "name": "Frag Launcher",
+      "profile": "24”/1",
+      "keywords": [
+        "Sustained (2)",
+        "Medium"
+      ]
+    },
+    {
+      "name": "Head",
+      "profile": "16”/4",
+      "keywords": [
+        "Blast (1)"
+      ]
+    },
+    {
+      "name": "Micro Launcher",
+      "profile": "4-16”/2",
+      "keywords": [
+        "Blast (1)",
+        "Heavy"
+      ]
+    }
+  ],
+  "unitIds": [
+    "harlow_assault_team",
+    "harlow_control_team",
+    "harlow_springbok_ai",
+    "harlow_crikets",
+    "harlow_engineers",
+    "harlow_veterans"
+  ],
+  "source": {
+    "file": "Unit-Cards-Printable-2026(2).pdf",
+    "pages": [
+      1,
+      2,
+      3,
+      4
+    ]
+  }
+}
