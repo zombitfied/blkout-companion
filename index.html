@@ -4,11 +4,57 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>BLKOUT Companion</title>
+
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/app.js" defer></script>
 </head>
+
 <body>
-    <h1>BLKOUT Companion</h1>
-    <p>Dein digitaler Spielbegleiter.</p>
+
+    <header>
+        <h1>BLKOUT COMPANION</h1>
+        <p>Tabletop Game Assistant</p>
+    </header>
+
+    <main>
+
+        <section class="panel">
+            <h2>Willkommen</h2>
+            <p>
+                Dein digitaler Spielbegleiter für BLKOUT.
+                Erstelle eine neue Partie oder tritt einer
+                bestehenden Partie bei.
+            </p>
+        </section>
+
+        <section class="panel">
+            <h2>Neue Partie</h2>
+            <p>Starte eine neue Partie und teile den Spielcode mit deinem Mitspieler.</p>
+
+            <button class="btn" id="createGame">
+                Neue Partie erstellen
+            </button>
+        </section>
+
+        <section class="panel">
+            <h2>Partie beitreten</h2>
+            <p>Du hast bereits einen Spielcode erhalten?</p>
+
+            <input
+                type="text"
+                id="gameCode"
+                placeholder="Spielcode eingeben"
+                autocomplete="off"
+            >
+
+            <button class="btn" id="joinGame">
+                Partie beitreten
+            </button>
+        </section>
+
+    </main>
+
 </body>
 </html>
-
