@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "harlow_engineers",
+  "forceId": "harlow_1st_reaction_force",
+  "name": "Engineers",
+  "cardId": "HFR-6774",
+  "weapons": [
+    {
+      "name": "Carbine",
+      "profile": "18”/1",
+      "keywords": [
+        "CQB"
+      ]
+    }
+  ],
+  "specialists": [
+    {
+      "name": "Engineer",
+      "weapon": "AT LAUNCHER | 8-32”/3",
+      "keywords": [
+        "AP (2)",
+        "Blast (1)"
+      ]
+    }
+  ],
+  "source": {
+    "file": "Unit-Cards-Printable-2026(2).pdf",
+    "page": 4
+  }
+}

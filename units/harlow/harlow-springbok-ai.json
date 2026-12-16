@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "harlow_springbok_ai",
+  "forceId": "harlow_1st_reaction_force",
+  "name": "Springbok AI",
+  "cardId": "HFR-6773",
+  "weapons": [
+    {
+      "name": "FAL-32D",
+      "profile": "24”/1",
+      "keywords": [
+        "CQB",
+        "Sustained (1)"
+      ]
+    }
+  ],
+  "abilities": [
+    "AI",
+    "Jump (4)"
+  ],
+  "unitRules": [
+    "Chaff Discharge: Mark a box to prevent a single Overwatch Reaction from Targeting this Model during its Activation."
+  ],
+  "source": {
+    "file": "Unit-Cards-Printable-2026(2).pdf",
+    "page": 2
+  }
+}

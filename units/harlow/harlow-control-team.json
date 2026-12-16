@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "harlow_control_team",
+  "forceId": "harlow_1st_reaction_force",
+  "name": "Control Team",
+  "cardId": "HFR-6771",
+  "weapons": [
+    {
+      "name": "FAL-32C",
+      "profile": "24”/1",
+      "keywords": [
+        "CQB"
+      ]
+    }
+  ],
+  "specialists": [
+    {
+      "name": "Data Spike"
+    },
+    {
+      "name": "Grenade Launcher",
+      "weapon": "24”/2",
+      "keywords": [
+        "Blast (1)"
+      ]
+    }
+  ],
+  "unitRules": [
+    "One Unit may be Activated after this Unit without spending a Control Point."
+  ],
+  "source": {
+    "file": "Unit-Cards-Printable-2026(2).pdf",
+    "page": 2
+  }
+}

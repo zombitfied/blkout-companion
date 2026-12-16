@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "harlow_veterans",
+  "forceId": "harlow_1st_reaction_force",
+  "name": "Veterans",
+  "cardId": "HFR-6775",
+  "weapons": [
+    {
+      "name": "Carbine",
+      "profile": "18”/1",
+      "keywords": [
+        "CQB"
+      ]
+    },
+    {
+      "name": "Machetes",
+      "profile": "2”/1",
+      "keywords": [
+        "AP (1)",
+        "Melee"
+      ]
+    },
+    {
+      "name": "Pulse Grenades",
+      "profile": "6”/1",
+      "keywords": [
+        "Blast (1)",
+        "EMP"
+      ]
+    }
+  ],
+  "abilities": [
+    "Jump (4)",
+    "Low Tech"
+  ],
+  "source": {
+    "file": "Unit-Cards-Printable-2026(2).pdf",
+    "page": 4
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "harlow_crikets",
+  "forceId": "harlow_1st_reaction_force",
+  "name": "Crikets",
+  "cardId": "HFR-6776",
+  "weapons": [
+    {
+      "name": "Self Destruct",
+      "profile": "4”/1",
+      "keywords": [
+        "AP (4)"
+      ],
+      "rule": "Remove this model after using this weapon."
+    }
+  ],
+  "abilities": [
+    "AI",
+    "Drone"
+  ],
+  "specialRules": [
+    "This unit does not count toward the Unit limit when grouped with Harlow Engineers, and it cannot benefit from Force Cards."
+  ],
+  "source": {
+    "file": "Unit-Cards-Printable-2026(2).pdf",
+    "page": 4
+  }
+}
