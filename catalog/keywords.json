@@ -100,5 +100,76 @@
       "faction": "manticor_borz_group",
       "rule": "Manticor Borz Group Models ignore the first point of Damage suffered from a Blast Weapon."
     }
+{
+  "id": "medium",
+  "name": "Medium",
+  "category": "global",
+  "rule": "Keyword",
+  "definitionStatus": "pending"
+},
+{
+  "id": "seeking",
+  "name": "Seeking",
+  "category": "global",
+  "rule": "Keyword",
+  "definitionStatus": "pending"
+},
+{
+  "id": "powered",
+  "name": "Powered",
+  "category": "global",
+  "rule": "Keyword",
+  "definitionStatus": "pending"
+},
+{
+  "id": "low-tech",
+  "name": "Low Tech",
+  "category": "global",
+  "rule": "Keyword",
+  "definitionStatus": "pending"
+},
+{
+  "id": "drone",
+  "name": "Drone",
+  "category": "global",
+  "rule": "Keyword",
+  "definitionStatus": "pending"
+},
+{
+  "id": "ai",
+  "name": "AI",
+  "category": "global",
+  "rule": "Keyword",
+  "definitionStatus": "pending"
+},
+{
+  "id": "ap",
+  "name": "AP",
+  "category": "global",
+  "rule": "Keyword",
+  "definitionStatus": "pending"
+},
+{
+  "id": "emp",
+  "name": "EMP",
+  "category": "global",
+  "rule": "Keyword",
+  "definitionStatus": "pending"
+},
+{
+  "id": "deployed",
+  "name": "Deployed",
+  "category": "global",
+  "rule": "Keyword",
+  "definitionStatus": "pending"
+},
+{
+  "id": "melee",
+  "name": "Melee",
+  "category": "global",
+  "rule": "Keyword",
+  "definitionStatus": "pending"
+}
+
   ]
 }
