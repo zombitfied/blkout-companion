@@ -22,10 +22,13 @@
         "Heavy"
       ]
     },
-    {
-      "name": "Sidewinder",
-      "rule": "Check one of these boxes to allow this Model to use its Action to make a Skill Check. If it passes, you may give a Unit with a Model within 12” of this Model a Pinned Marker."
-    }
+{
+  "name": "Sidewinder",
+  "rule": "Check one of these boxes to allow this Model to use its Action to make a Skill Check. If it passes, you may give a Unit with a Model within 12” of this Model a Pinned Marker.",
+  "keywords": [
+    "Pinned"
+  ]
+}
   ],
   "source": {
     "file": "Unit-Cards-Printable-2026(2).pdf",
