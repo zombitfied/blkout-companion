@@ -351,10 +351,6 @@ select {
    FORCE- UND UNIT-KARTEN
 ========================================= */
 
-.card-section-heading {
-    margin: 20px 0 12px;
-}
-
 .force-card-sides,
 .unit-card-images {
     display: grid;
@@ -373,14 +369,27 @@ select {
     text-align: center;
 }
 
+/* Kartenbilder mit diagonal abgeschnittenen Ecken */
+
 .force-card-image,
 .unit-card-image {
     display: block;
     width: 100%;
     height: auto;
 
-    border: 1px solid var(--border);
-    border-radius: 7px;
+    border: none;
+    border-radius: 0;
+
+    clip-path: polygon(
+        0 5%,
+        5% 0,
+        95% 0,
+        100% 5%,
+        100% 95%,
+        95% 100%,
+        5% 100%,
+        0 95%
+    );
 
     cursor: zoom-in;
 }
@@ -448,7 +457,19 @@ select {
     margin: 0 auto;
 
     object-fit: contain;
-    border-radius: 7px;
+
+    border-radius: 0;
+
+    clip-path: polygon(
+        0 5%,
+        5% 0,
+        95% 0,
+        100% 5%,
+        100% 95%,
+        95% 100%,
+        5% 100%,
+        0 95%
+    );
 }
 
 .card-side-buttons {
@@ -598,22 +619,3 @@ select {
         transition: none;
     }
 }
-
-/* =========================================
-   KARTENBILDER - ZUSCHNITT
-========================================= */
-
-/* Karten in der Force- und Unit-Auswahl */
-.force-card-image,
-.unit-card-image {
-    border: none;
-    border-radius: 0;
-    clip-path: inset(2% round 7px);
-}
-
-/* Vergrößerte Karten in der Detailansicht */
-.zoom-card-image {
-    border-radius: 0;
-    clip-path: inset(2% round 7px);
-}
-
