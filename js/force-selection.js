@@ -75,6 +75,7 @@ async function loadKeywordData() {
     }
 
     console.warn("keywords.json konnte nicht geladen werden.");
+
     return { keywords: [] };
 }
 
@@ -94,10 +95,7 @@ function collectKeywords(card) {
         }
 
         Object.entries(value).forEach(([key, entry]) => {
-            if (
-                key === "keywords" &&
-                Array.isArray(entry)
-            ) {
+            if (key === "keywords" && Array.isArray(entry)) {
                 entry.forEach(keyword => {
                     if (typeof keyword === "string") {
                         found.add(keyword.trim());
@@ -154,7 +152,11 @@ function createCardModal(title) {
     const overlay = createElement("div", "modal-overlay");
     const modal = createElement("div", "game-modal card-modal");
 
-    const heading = createElement("h2", "card-modal-title", title);
+    const heading = createElement(
+        "h2",
+        "card-modal-title",
+        title
+    );
 
     const closeButton = createElement(
         "button",
@@ -163,7 +165,10 @@ function createCardModal(title) {
     );
 
     closeButton.type = "button";
-    closeButton.setAttribute("aria-label", "Kartenansicht schließen");
+    closeButton.setAttribute(
+        "aria-label",
+        "Kartenansicht schließen"
+    );
 
     closeButton.addEventListener("click", () => {
         overlay.remove();
@@ -192,9 +197,8 @@ function createCardModal(title) {
 function renderKeywordRules(card, modal) {
     const definitions = getKeywordDefinitions(card);
 
-    if (definitions.length === 0) {
-        return;
-    }
+    // Ohne gültige Erklärungen keinen Bereich anzeigen.
+    if (definitions.length === 0) return;
 
     const keywordArea = createElement("div", "keyword-area");
 
@@ -266,13 +270,17 @@ function renderKeywordRules(card, modal) {
 // KARTEN-ZOOM MIT SWIPE-ANIMATION
 // =========================================
 
-function showCardModal(card) {
+function showCardModal(card, isForceCard = false) {
     const { overlay, modal } = createCardModal(card.name);
+
+    const imageClass = isForceCard
+        ? "zoom-card-image force-card-zoom-image"
+        : "zoom-card-image";
 
     const image = createCardImage(
         card.images?.front,
         `${card.name} Vorderseite`,
-        "zoom-card-image"
+        imageClass
     );
 
     const imageArea = createElement(
@@ -299,15 +307,13 @@ function showCardModal(card) {
 
         animationRunning = true;
 
-        const exitClass =
-            direction === "left"
-                ? "card-slide-out-left"
-                : "card-slide-out-right";
+        const exitClass = direction === "left"
+            ? "card-slide-out-left"
+            : "card-slide-out-right";
 
-        const enterClass =
-            direction === "left"
-                ? "card-slide-in-right"
-                : "card-slide-in-left";
+        const enterClass = direction === "left"
+            ? "card-slide-in-right"
+            : "card-slide-in-left";
 
         image.classList.add(exitClass);
 
@@ -334,9 +340,11 @@ function showCardModal(card) {
             window.setTimeout(() => {
                 animationRunning = false;
             }, 220);
+
         }, 160);
     }
 
+    // Wischbewegungen nur im Kartenmodal.
     image.addEventListener("pointerdown", event => {
         pointerStart = {
             x: event.clientX,
@@ -366,7 +374,10 @@ function showCardModal(card) {
         pointerStart = null;
     });
 
-    // Tastatursteuerung für Geräte mit Tastatur.
+    // Tastatursteuerung.
+    modal.tabIndex = -1;
+    modal.focus();
+
     modal.addEventListener("keydown", event => {
         if (event.key === "ArrowLeft") {
             changeSide("left");
@@ -381,10 +392,7 @@ function showCardModal(card) {
         }
     });
 
-    modal.tabIndex = -1;
-    modal.focus();
-
-    // Nur vorhandene Keyword-Erklärungen anzeigen.
+    // Keyword-Erklärungen unter dem Kartenbild.
     renderKeywordRules(card, modal);
 }
 
@@ -417,7 +425,7 @@ function renderForceCard(force) {
         );
 
         image.addEventListener("click", () => {
-            showCardModal(force);
+            showCardModal(force, true);
         });
 
         wrapper.append(label, image);
