@@ -614,3 +614,9 @@ select {
     clip-path: inset(5% 7%);
     transform: scale(1.16, 1.111);
 }
+
+.zoom-card-image {
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-drag: none;
+}
