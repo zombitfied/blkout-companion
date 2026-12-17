@@ -24,47 +24,26 @@
 
         <section class="panel" id="modePanel">
             <h2>Neue Partie vorbereiten</h2>
-
             <p>Wie möchtest du spielen?</p>
 
-            <button class="btn" id="multiplayerMode">
-                Multiplayer
-            </button>
-
-            <button class="btn" id="soloMode">
-                Solo
-            </button>
+            <button class="btn" id="multiplayerMode">Multiplayer</button>
+            <button class="btn" id="soloMode">Solo</button>
         </section>
 
         <section class="panel" id="sizePanel" hidden>
             <h2>Spielgröße</h2>
-
             <p>Wie groß soll deine Partie werden?</p>
 
-            <button class="btn size-option" data-size="small">
-                Small – 1 Group
-            </button>
+            <button class="btn size-option" data-size="small">Small – 1 Group</button>
+            <button class="btn size-option" data-size="medium">Medium – 2 Groups</button>
+            <button class="btn size-option" data-size="large">Large – 3 Groups</button>
+            <button class="btn size-option" data-size="custom">Custom – eigene Größe</button>
 
-            <button class="btn size-option" data-size="medium">
-                Medium – 2 Groups
-            </button>
-
-            <button class="btn size-option" data-size="large">
-                Large – 3 Groups
-            </button>
-
-            <button class="btn size-option" data-size="custom">
-                Custom – eigene Größe
-            </button>
-
-            <button class="modal-close" id="backToMode">
-                Zurück
-            </button>
+            <button class="modal-close" id="backToMode">Zurück</button>
         </section>
 
         <section class="panel" id="customSizePanel" hidden>
             <h2>Eigene Spielgröße</h2>
-
             <p>Wie viele Unit Cards soll jeder Spieler verwenden?</p>
 
             <input
@@ -75,36 +54,47 @@
                 value="4"
             >
 
-            <button class="btn" id="confirmCustomSize">
-                Weiter
-            </button>
-
-            <button class="modal-close" id="backToSize">
-                Zurück
-            </button>
+            <button class="btn" id="confirmCustomSize">Weiter</button>
+            <button class="modal-close" id="backToSize">Zurück</button>
         </section>
 
         <section class="panel" id="nextStepPanel" hidden>
             <h2>Spielvorbereitung</h2>
-
             <p id="setupSummary"></p>
-
-            <p>Als Nächstes wählen wir deine Force und die passenden Unit Cards.</p>
+            <p>Wähle jetzt deine Force und die dazugehörigen Unit Cards.</p>
         </section>
 
-        <section class="panel" id="createPanel">
-            <h2>Neue Partie</h2>
+        <section class="panel" id="forceSelectionPanel" hidden>
+            <h2>Force auswählen</h2>
 
-            <p>Starte eine neue Partie und teile den Spielcode mit deinem Mitspieler.</p>
+            <label for="forceSelect">Deine Force</label>
+            <select id="forceSelect">
+                <option value="">Force auswählen ...</option>
+            </select>
 
-            <button class="btn" id="createGame">
-                Neue Partie erstellen
+            <div id="forceCardDisplay"></div>
+
+            <div class="selection-heading">
+                <h2>Unit Cards</h2>
+                <p id="unitSelectionCount">0 ausgewählt</p>
+            </div>
+
+            <div id="unitCardsDisplay"></div>
+
+            <button class="btn" id="confirmForceSelection" disabled>
+                Auswahl bestätigen
             </button>
         </section>
 
-        <section class="panel" id="joinPanel">
-            <h2>Partie beitreten</h2>
+        <section class="panel" id="createPanel" hidden>
+            <h2>Neue Partie</h2>
+            <p>Starte eine neue Partie und teile den Spielcode mit deinem Mitspieler.</p>
 
+            <button class="btn" id="createGame">Neue Partie erstellen</button>
+        </section>
+
+        <section class="panel" id="joinPanel" hidden>
+            <h2>Partie beitreten</h2>
             <p>Du hast bereits einen Spielcode erhalten?</p>
 
             <input
@@ -114,9 +104,7 @@
                 autocomplete="off"
             >
 
-            <button class="btn" id="joinGame">
-                Partie beitreten
-            </button>
+            <button class="btn" id="joinGame">Partie beitreten</button>
         </section>
 
     </main>
