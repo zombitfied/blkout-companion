@@ -314,36 +314,6 @@ joinButton.addEventListener("click", async () => {
 });
 
 // =========================================
-// ANWENDUNG STARTEN
-// =========================================
-
-async function initializeApp() {
-    try {
-        await checkAPI();
-
-        showMessage("Server verbunden. Spieldaten werden geladen ...");
-
-        const gameData = await loadGameData();
-
-        const forceCount = gameData.forces.length;
-
-        const unitCount = gameData.forces.reduce(
-            (total, force) => total + force.units.length,
-            0
-        );
-
-        showMessage(
-            `Verbindung erfolgreich! ${forceCount} Forces und ${unitCount} Unit Cards geladen.`
-        );
-
-        console.log("BLKOUT-Spieldaten:", gameData);
-
-    } catch (error) {
-        showMessage(`Fehler beim Start: ${error.message}`);
-    }
-}
-
-// =========================================
 // SPIELVORBEREITUNG
 // =========================================
 
@@ -361,8 +331,7 @@ const joinPanel = document.getElementById("joinPanel");
 
 const setupSummary = document.getElementById("setupSummary");
 
-// Die alten Partiefunktionen bleiben erhalten,
-// werden aber erst nach der vollständigen Vorbereitung freigeschaltet.
+// Die Partiefunktionen werden erst nach der Force-Auswahl freigeschaltet.
 createPanel.hidden = true;
 joinPanel.hidden = true;
 
@@ -473,11 +442,49 @@ function showPreparationSummary() {
         `Spielgröße: ${sizeNames[selectedGameSize]} | ` +
         `Unit Cards pro Spieler: ${selectedGroupCount}`;
 
+    document.dispatchEvent(new CustomEvent("preparationReady", {
+        detail: {
+            gameMode: selectedGameMode,
+            gameSize: selectedGameSize,
+            groupCount: selectedGroupCount
+        }
+    }));
+
     console.log("Spielvorbereitung:", {
         gameMode: selectedGameMode,
         gameSize: selectedGameSize,
         groupCount: selectedGroupCount
     });
+}
+
+// =========================================
+// ANWENDUNG STARTEN
+// =========================================
+
+async function initializeApp() {
+    try {
+        await checkAPI();
+
+        showMessage("Server verbunden. Spieldaten werden geladen ...");
+
+        const gameData = await loadGameData();
+
+        const forceCount = gameData.forces.length;
+
+        const unitCount = gameData.forces.reduce(
+            (total, force) => total + force.units.length,
+            0
+        );
+
+        showMessage(
+            `Verbindung erfolgreich! ${forceCount} Forces und ${unitCount} Unit Cards geladen.`
+        );
+
+        console.log("BLKOUT-Spieldaten:", gameData);
+
+    } catch (error) {
+        showMessage(`Fehler beim Start: ${error.message}`);
+    }
 }
 
 initializeApp();
