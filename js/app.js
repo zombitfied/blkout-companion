@@ -343,4 +343,141 @@ async function initializeApp() {
     }
 }
 
+// =========================================
+// SPIELVORBEREITUNG
+// =========================================
+
+let selectedGameMode = null;
+let selectedGameSize = null;
+let selectedGroupCount = null;
+
+const modePanel = document.getElementById("modePanel");
+const sizePanel = document.getElementById("sizePanel");
+const customSizePanel = document.getElementById("customSizePanel");
+const nextStepPanel = document.getElementById("nextStepPanel");
+
+const createPanel = document.getElementById("createPanel");
+const joinPanel = document.getElementById("joinPanel");
+
+const setupSummary = document.getElementById("setupSummary");
+
+// Die alten Partiefunktionen bleiben erhalten,
+// werden aber erst nach der vollständigen Vorbereitung freigeschaltet.
+createPanel.hidden = true;
+joinPanel.hidden = true;
+
+// =========================================
+// SPIELMODUS
+// =========================================
+
+document.getElementById("multiplayerMode").addEventListener("click", () => {
+    selectedGameMode = "multiplayer";
+    showSizeSelection();
+});
+
+document.getElementById("soloMode").addEventListener("click", () => {
+    selectedGameMode = "solo";
+    showSizeSelection();
+});
+
+function showSizeSelection() {
+    modePanel.hidden = true;
+    sizePanel.hidden = false;
+    customSizePanel.hidden = true;
+    nextStepPanel.hidden = true;
+}
+
+// =========================================
+// SPIELGRÖSSE
+// =========================================
+
+document.querySelectorAll(".size-option").forEach(button => {
+    button.addEventListener("click", () => {
+        const size = button.dataset.size;
+
+        if (size === "custom") {
+            sizePanel.hidden = true;
+            customSizePanel.hidden = false;
+            return;
+        }
+
+        const groupCounts = {
+            small: 1,
+            medium: 2,
+            large: 3
+        };
+
+        selectedGameSize = size;
+        selectedGroupCount = groupCounts[size];
+
+        showPreparationSummary();
+    });
+});
+
+// =========================================
+// CUSTOM-SPIELGRÖSSE
+// =========================================
+
+document.getElementById("confirmCustomSize").addEventListener("click", () => {
+    const input = document.getElementById("customGroups");
+    const count = Number(input.value);
+
+    if (!Number.isInteger(count) || count < 1 || count > 20) {
+        showMessage("Bitte gib eine Anzahl zwischen 1 und 20 ein.");
+        return;
+    }
+
+    selectedGameSize = "custom";
+    selectedGroupCount = count;
+
+    showPreparationSummary();
+});
+
+// =========================================
+// ZURÜCK-NAVIGATION
+// =========================================
+
+document.getElementById("backToMode").addEventListener("click", () => {
+    sizePanel.hidden = true;
+    modePanel.hidden = false;
+});
+
+document.getElementById("backToSize").addEventListener("click", () => {
+    customSizePanel.hidden = true;
+    sizePanel.hidden = false;
+});
+
+// =========================================
+// ZUSAMMENFASSUNG
+// =========================================
+
+function showPreparationSummary() {
+    modePanel.hidden = true;
+    sizePanel.hidden = true;
+    customSizePanel.hidden = true;
+    nextStepPanel.hidden = false;
+
+    const modeName = selectedGameMode === "multiplayer"
+        ? "Multiplayer"
+        : "Solo";
+
+    const sizeNames = {
+        small: "Small",
+        medium: "Medium",
+        large: "Large",
+        custom: "Custom"
+    };
+
+    setupSummary.textContent =
+        `Spielmodus: ${modeName} | ` +
+        `Spielgröße: ${sizeNames[selectedGameSize]} | ` +
+        `Unit Cards pro Spieler: ${selectedGroupCount}`;
+
+    console.log("Spielvorbereitung:", {
+        gameMode: selectedGameMode,
+        gameSize: selectedGameSize,
+        groupCount: selectedGroupCount
+    });
+});
+
 initializeApp();
