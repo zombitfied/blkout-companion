@@ -1,3 +1,4 @@
+
 {
   "schemaVersion": 1,
   "catalogName": "BLKOUT Companion Data Catalog",
@@ -6,6 +7,10 @@
       "id": "harlow_1st_reaction_force",
       "name": "Harlow 1st Reaction Force",
       "forceFile": "forces/harlow-1st-reaction-force.json",
+      "images": {
+        "front": "assets/cards/forces/harlow-force-front.png",
+        "back": "assets/cards/forces/harlow-force-back.png"
+      },
       "units": [
         "units/harlow/harlow-assault-team.json",
         "units/harlow/harlow-control-team.json",
@@ -19,6 +24,10 @@
       "id": "manticor_borz_group",
       "name": "Manticor Borz Group",
       "forceFile": "forces/manticor-borz-group.json",
+      "images": {
+        "front": "assets/cards/forces/manticor-force-front.png",
+        "back": "assets/cards/forces/manticor-force-back.png"
+      },
       "units": [
         "units/manticor/manticor-bratva-team.json",
         "units/manticor/manticor-cyka-team.json",
@@ -28,5 +37,55 @@
         "units/manticor/manticor-ubiytsa-control-team.json"
       ]
     }
-  ]
+  ],
+  "unitImages": {
+    "units/harlow/harlow-assault-team.json": {
+      "front": "assets/cards/units/harlow/harlow-assault-team-front.png",
+      "back": "assets/cards/units/harlow/harlow-assault-team-back.png"
+    },
+    "units/harlow/harlow-control-team.json": {
+      "front": "assets/cards/units/harlow/harlow-control-team-front.png",
+      "back": "assets/cards/units/harlow/harlow-control-team-back.png"
+    },
+    "units/harlow/harlow-springbok-ai.json": {
+      "front": "assets/cards/units/harlow/harlow-springbok-ai-front.png",
+      "back": "assets/cards/units/harlow/harlow-springbok-ai-back.png"
+    },
+    "units/harlow/harlow-crikets.json": {
+      "front": "assets/cards/units/harlow/harlow-crikets-front.png",
+      "back": "assets/cards/units/harlow/harlow-crikets-back.png"
+    },
+    "units/harlow/harlow-engineers.json": {
+      "front": "assets/cards/units/harlow/harlow-engineers-front.png",
+      "back": "assets/cards/units/harlow/harlow-engineers-back.png"
+    },
+    "units/harlow/harlow-veterans.json": {
+      "front": "assets/cards/units/harlow/harlow-veterans-front.png",
+      "back": "assets/cards/units/harlow/harlow-veterans-back.png"
+    },
+    "units/manticor/manticor-bratva-team.json": {
+      "front": "assets/cards/units/manticor/manticor-bratva-team-front.png",
+      "back": "assets/cards/units/manticor/manticor-bratva-team-back.png"
+    },
+    "units/manticor/manticor-cyka-team.json": {
+      "front": "assets/cards/units/manticor/manticor-cyka-team-front.png",
+      "back": "assets/cards/units/manticor/manticor-cyka-team-back.png"
+    },
+    "units/manticor/manticor-insertion-team.json": {
+      "front": "assets/cards/units/manticor/manticor-insertion-team-front.png",
+      "back": "assets/cards/units/manticor/manticor-insertion-team-back.png"
+    },
+    "units/manticor/manticor-cyka-bravo.json": {
+      "front": "assets/cards/units/manticor/manticor-cyka-bravo-front.png",
+      "back": "assets/cards/units/manticor/manticor-cyka-bravo-back.png"
+    },
+    "units/manticor/manticor-ubiytsa.json": {
+      "front": "assets/cards/units/manticor/manticor-ubiytsa-front.png",
+      "back": "assets/cards/units/manticor/manticor-ubiytsa-back.png"
+    },
+    "units/manticor/manticor-ubiytsa-control-team.json": {
+      "front": "assets/cards/units/manticor/manticor-ubiytsa-control-team-front.png",
+      "back": "assets/cards/units/manticor/manticor-ubiytsa-control-team-back.png"
+    }
+  }
 }
