@@ -188,11 +188,17 @@ select {
     justify-content: center;
     align-items: center;
 
-    padding: 20px;
+    padding: 12px;
+    padding-top: max(12px, env(safe-area-inset-top));
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+
     background: var(--modal-overlay);
 
     backdrop-filter: blur(5px);
     -webkit-backdrop-filter: blur(5px);
+
+    overflow-y: auto;
+    overscroll-behavior: contain;
 
     animation: modalFadeIn 0.2s ease;
 }
@@ -200,9 +206,14 @@ select {
 .game-modal {
     width: 100%;
     max-width: 420px;
-    max-height: calc(100vh - 40px);
+
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
 
     overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+
     padding: 30px 24px;
 
     background: var(--modal-bg);
@@ -412,6 +423,13 @@ select {
 .card-modal {
     max-width: 560px;
     text-align: left;
+
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
 }
 
 .card-modal h2 {
@@ -421,7 +439,10 @@ select {
 .zoom-card-image {
     display: block;
     max-width: 100%;
-    max-height: 55vh;
+
+    max-height: 42vh;
+    max-height: 42dvh;
+
     width: auto;
     height: auto;
     margin: 0 auto;
@@ -432,13 +453,16 @@ select {
 
 .card-side-buttons {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
     margin-top: 14px;
 }
 
 .card-side-buttons .btn {
+    width: 100%;
+    min-width: 0;
     padding: 11px 6px;
+    margin: 0;
     font-size: 13px;
 }
 
@@ -529,13 +553,28 @@ select {
         padding: 16px;
     }
 
+    .modal-overlay {
+        padding: 10px;
+        padding-top: max(10px, env(safe-area-inset-top));
+        padding-bottom: max(10px, env(safe-area-inset-bottom));
+    }
+
     .game-modal {
-        padding: 26px 20px;
+        padding: 20px 16px;
         border-radius: 14px;
     }
 
     .game-modal h2 {
         font-size: 22px;
+    }
+
+    .card-modal {
+        padding: 18px 14px;
+    }
+
+    .zoom-card-image {
+        max-height: 38vh;
+        max-height: 38dvh;
     }
 
     .modal-game-code {
