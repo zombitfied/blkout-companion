@@ -89,7 +89,10 @@ function getRules(card) {
 
 function createCardModal(title) {
     const oldModal = document.querySelector(".modal-overlay");
-    if (oldModal) oldModal.remove();
+
+    if (oldModal) {
+        oldModal.remove();
+    }
 
     const overlay = createElement("div", "modal-overlay");
     const modal = createElement("div", "game-modal card-modal");
@@ -99,7 +102,9 @@ function createCardModal(title) {
     document.body.append(overlay);
 
     overlay.addEventListener("click", event => {
-        if (event.target === overlay) overlay.remove();
+        if (event.target === overlay) {
+            overlay.remove();
+        }
     });
 
     return { overlay, modal };
@@ -117,6 +122,7 @@ function showRuleModal(rule) {
     );
 
     const closeButton = createElement("button", "modal-close", "Zurück");
+
     closeButton.addEventListener("click", () => {
         document.querySelector(".modal-overlay")?.remove();
     });
@@ -125,37 +131,63 @@ function showRuleModal(rule) {
 }
 
 // =========================================
-// KARTEN-ZOOM
+// KARTEN-ZOOM MIT WISCHGESTEN
 // =========================================
 
 function showCardModal(card, showRules = true) {
     const { modal } = createCardModal(card.name);
 
+    let currentSide = "front";
+    let pointerStartX = 0;
+    let pointerStartY = 0;
+
     const image = createCardImage(
-        card.images.front,
+        card.images?.front,
         `${card.name} Vorderseite`,
         "zoom-card-image"
     );
 
     modal.append(image);
 
-    const sideButtons = createElement("div", "card-side-buttons");
+    // Kartenbild zwischen Vorder- und Rückseite wechseln
+    function showSide(side) {
+        const imagePath = card.images?.[side];
 
-    const frontButton = createElement("button", "btn", "Vorderseite");
-    const backButton = createElement("button", "btn", "Rückseite");
+        if (!imagePath) return;
 
-    frontButton.addEventListener("click", () => {
-        image.src = card.images.front;
-        image.alt = `${card.name} Vorderseite`;
+        currentSide = side;
+        image.src = imagePath;
+        image.alt = `${card.name} ${
+            side === "front" ? "Vorderseite" : "Rückseite"
+        }`;
+    }
+
+    // Wischbewegungen nur innerhalb der Detailansicht
+    image.addEventListener("pointerdown", event => {
+        pointerStartX = event.clientX;
+        pointerStartY = event.clientY;
     });
 
-    backButton.addEventListener("click", () => {
-        image.src = card.images.back;
-        image.alt = `${card.name} Rückseite`;
-    });
+    image.addEventListener("pointerup", event => {
+        const deltaX = event.clientX - pointerStartX;
+        const deltaY = event.clientY - pointerStartY;
 
-    sideButtons.append(frontButton, backButton);
-    modal.append(sideButtons);
+        // Nur deutliche horizontale Wischbewegungen berücksichtigen
+        if (
+            Math.abs(deltaX) < 45 ||
+            Math.abs(deltaX) < Math.abs(deltaY) * 1.2
+        ) {
+            return;
+        }
+
+        if (deltaX < 0) {
+            // Nach links: Rückseite
+            showSide("back");
+        } else {
+            // Nach rechts: Vorderseite
+            showSide("front");
+        }
+    });
 
     if (showRules) {
         modal.append(
@@ -177,12 +209,16 @@ function showCardModal(card, showRules = true) {
 
             rules.forEach(rule => {
                 const button = createElement("button", "rule-list-button");
+
                 button.append(
                     createElement("span", "", rule.name),
                     createElement("span", "", "›")
                 );
 
-                button.addEventListener("click", () => showRuleModal(rule));
+                button.addEventListener("click", () => {
+                    showRuleModal(rule);
+                });
+
                 ruleList.append(button);
             });
 
@@ -191,6 +227,7 @@ function showCardModal(card, showRules = true) {
     }
 
     const closeButton = createElement("button", "modal-close", "Schließen");
+
     closeButton.addEventListener("click", () => {
         document.querySelector(".modal-overlay")?.remove();
     });
@@ -213,6 +250,7 @@ function renderForceCard(force) {
 
     ["front", "back"].forEach(side => {
         const wrapper = createElement("div", "card-side");
+
         const label = createElement(
             "p",
             "card-side-label",
@@ -225,7 +263,9 @@ function renderForceCard(force) {
             "force-card-image"
         );
 
-        image.addEventListener("click", () => showCardModal(force, true));
+        image.addEventListener("click", () => {
+            showCardModal(force, true);
+        });
 
         wrapper.append(label, image);
         sides.append(wrapper);
@@ -267,7 +307,9 @@ function renderUnitCards() {
                 "unit-card-image"
             );
 
-            image.addEventListener("click", () => showCardModal(unit));
+            image.addEventListener("click", () => {
+                showCardModal(unit);
+            });
 
             wrapper.append(label, image);
             images.append(wrapper);
@@ -283,9 +325,11 @@ function renderUnitCards() {
             if (checkbox.checked) {
                 if (selectedUnits.size >= requiredUnitCount) {
                     checkbox.checked = false;
+
                     showMessage(
                         `Du kannst maximal ${requiredUnitCount} Unit Cards auswählen.`
                     );
+
                     return;
                 }
 
@@ -409,6 +453,7 @@ async function initializeSelection() {
             });
 
             const option = document.createElement("option");
+
             option.value = force.id;
             option.textContent = force.name;
 
@@ -416,7 +461,9 @@ async function initializeSelection() {
         });
 
     } catch (error) {
-        showMessage(`Force-Daten konnten nicht geladen werden: ${error.message}`);
+        showMessage(
+            `Force-Daten konnten nicht geladen werden: ${error.message}`
+        );
     }
 }
 
