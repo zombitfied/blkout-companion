@@ -37,6 +37,7 @@ function createCardImage(path, alt, className = "") {
     image.alt = alt;
     image.className = className;
     image.loading = "lazy";
+    image.draggable = false;
 
     image.addEventListener("error", () => {
         image.alt = "Bild konnte nicht geladen werden";
@@ -57,12 +58,12 @@ function getRules(card) {
         card.specialRules.forEach((rule, index) => {
             if (typeof rule === "string") {
                 rules.push({
-                    name: `Sonderregel ${index + 1}`,
+                    name: "",
                     text: rule
                 });
             } else if (rule && typeof rule === "object") {
                 rules.push({
-                    name: rule.name || `Sonderregel ${index + 1}`,
+                    name: rule.name || "",
                     text: rule.text || rule.rule || ""
                 });
             }
@@ -73,7 +74,7 @@ function getRules(card) {
         card.specialists.forEach(specialist => {
             if (specialist.rule) {
                 rules.push({
-                    name: specialist.name || "Spezialistenregel",
+                    name: specialist.name || "",
                     text: specialist.rule
                 });
             }
@@ -84,62 +85,76 @@ function getRules(card) {
 }
 
 // =========================================
+// REGELTEXTE UNTER DEM BILD
+// =========================================
+
+function renderRules(modal, card) {
+    const rules = getRules(card);
+
+    // Ohne Regeltexte wird überhaupt kein Regelbereich erzeugt.
+    if (rules.length === 0) return;
+
+    const ruleContainer = createElement("div", "card-rules");
+
+    rules.forEach(rule => {
+        const entry = createElement("div", "card-rule-entry");
+
+        if (rule.name) {
+            entry.append(
+                createElement("h3", "card-rule-name", rule.name)
+            );
+        }
+
+        entry.append(
+            createElement("p", "card-rule-text", rule.text)
+        );
+
+        ruleContainer.append(entry);
+    });
+
+    modal.append(ruleContainer);
+}
+
+// =========================================
 // MODAL ERSTELLEN
 // =========================================
 
 function createCardModal(title) {
     const oldModal = document.querySelector(".modal-overlay");
-
-    if (oldModal) {
-        oldModal.remove();
-    }
+    if (oldModal) oldModal.remove();
 
     const overlay = createElement("div", "modal-overlay");
     const modal = createElement("div", "game-modal card-modal");
 
-    modal.append(createElement("h2", "", title));
+    const closeButton = createElement("button", "card-modal-close", "×");
+    closeButton.type = "button";
+    closeButton.setAttribute("aria-label", "Kartenansicht schließen");
+
+    closeButton.addEventListener("click", () => {
+        overlay.remove();
+    });
+
+    modal.append(closeButton);
+    modal.append(createElement("h2", "card-modal-title", title));
+
     overlay.append(modal);
     document.body.append(overlay);
 
     overlay.addEventListener("click", event => {
-        if (event.target === overlay) {
-            overlay.remove();
-        }
+        if (event.target === overlay) overlay.remove();
     });
 
     return { overlay, modal };
 }
 
 // =========================================
-// REGELTEXT-MODAL
+// KARTEN-ZOOM MIT WISCHEN
 // =========================================
 
-function showRuleModal(rule) {
-    const { modal } = createCardModal(rule.name);
-
-    modal.append(
-        createElement("p", "rule-modal-text", rule.text)
-    );
-
-    const closeButton = createElement("button", "modal-close", "Zurück");
-
-    closeButton.addEventListener("click", () => {
-        document.querySelector(".modal-overlay")?.remove();
-    });
-
-    modal.append(closeButton);
-}
-
-// =========================================
-// KARTEN-ZOOM MIT WISCHGESTEN
-// =========================================
-
-function showCardModal(card, showRules = true) {
+function showCardModal(card) {
     const { modal } = createCardModal(card.name);
 
-    let currentSide = "front";
-    let pointerStartX = 0;
-    let pointerStartY = 0;
+    const viewport = createElement("div", "card-image-viewport");
 
     const image = createCardImage(
         card.images?.front,
@@ -147,32 +162,95 @@ function showCardModal(card, showRules = true) {
         "zoom-card-image"
     );
 
-    modal.append(image);
+    viewport.append(image);
+    modal.append(viewport);
 
-    // Kartenbild zwischen Vorder- und Rückseite wechseln
-    function showSide(side) {
-        const imagePath = card.images?.[side];
+    let currentSide = "front";
+    let isAnimating = false;
 
-        if (!imagePath) return;
+    function changeSide(direction) {
+        if (isAnimating) return;
 
-        currentSide = side;
-        image.src = imagePath;
-        image.alt = `${card.name} ${
-            side === "front" ? "Vorderseite" : "Rückseite"
-        }`;
+        const nextSide = currentSide === "front" ? "back" : "front";
+        const nextImage = card.images?.[nextSide];
+
+        if (!nextImage) return;
+
+        isAnimating = true;
+
+        // Aktuelle Seite aus dem Bild schieben.
+        image.classList.remove("slide-in-left", "slide-in-right");
+        image.classList.add(
+            direction === "left" ? "slide-out-left" : "slide-out-right"
+        );
+
+        image.addEventListener("transitionend", function handleExit(event) {
+            if (event.propertyName !== "transform") return;
+
+            image.removeEventListener("transitionend", handleExit);
+
+            // Nächste Seite laden.
+            currentSide = nextSide;
+            image.src = nextImage;
+            image.alt = `${card.name} ${
+                currentSide === "front" ? "Vorderseite" : "Rückseite"
+            }`;
+
+            image.classList.remove("slide-out-left", "slide-out-right");
+
+            // Neue Seite von der Gegenseite hereinschieben.
+            image.classList.add(
+                direction === "left" ? "slide-in-right" : "slide-in-left"
+            );
+
+            // Browser soll zunächst die Startposition darstellen.
+            void image.offsetWidth;
+
+            requestAnimationFrame(() => {
+                image.classList.remove("slide-in-left", "slide-in-right");
+            });
+
+            const finishAnimation = () => {
+                if (image.classList.contains("slide-in-left") ||
+                    image.classList.contains("slide-in-right")) {
+                    return;
+                }
+
+                image.removeEventListener("transitionend", finishAnimation);
+                isAnimating = false;
+            };
+
+            image.addEventListener("transitionend", finishAnimation);
+
+            // Sicherheitsnetz, falls kein transitionend ausgelöst wird.
+            window.setTimeout(() => {
+                image.removeEventListener("transitionend", finishAnimation);
+                image.classList.remove("slide-in-left", "slide-in-right");
+                isAnimating = false;
+            }, 450);
+        }, { once: false });
     }
 
-    // Wischbewegungen nur innerhalb der Detailansicht
-    image.addEventListener("pointerdown", event => {
-        pointerStartX = event.clientX;
-        pointerStartY = event.clientY;
+    // Wischbewegungen nur innerhalb der vergrößerten Kartenansicht.
+    let startX = null;
+    let startY = null;
+
+    viewport.addEventListener("pointerdown", event => {
+        if (event.pointerType === "mouse" && event.button !== 0) return;
+
+        startX = event.clientX;
+        startY = event.clientY;
     });
 
-    image.addEventListener("pointerup", event => {
-        const deltaX = event.clientX - pointerStartX;
-        const deltaY = event.clientY - pointerStartY;
+    viewport.addEventListener("pointerup", event => {
+        if (startX === null || startY === null) return;
 
-        // Nur deutliche horizontale Wischbewegungen berücksichtigen
+        const deltaX = event.clientX - startX;
+        const deltaY = event.clientY - startY;
+
+        startX = null;
+        startY = null;
+
         if (
             Math.abs(deltaX) < 45 ||
             Math.abs(deltaX) < Math.abs(deltaY) * 1.2
@@ -180,59 +258,16 @@ function showCardModal(card, showRules = true) {
             return;
         }
 
-        if (deltaX < 0) {
-            // Nach links: Rückseite
-            showSide("back");
-        } else {
-            // Nach rechts: Vorderseite
-            showSide("front");
-        }
+        changeSide(deltaX < 0 ? "left" : "right");
     });
 
-    if (showRules) {
-        modal.append(
-            createElement("h3", "modal-section-heading", "Sonderregeln")
-        );
-
-        const rules = getRules(card);
-
-        if (rules.length === 0) {
-            modal.append(
-                createElement(
-                    "p",
-                    "no-rules",
-                    "Für diese Karte sind aktuell keine separaten Regeltexte hinterlegt."
-                )
-            );
-        } else {
-            const ruleList = createElement("div", "modal-rule-list");
-
-            rules.forEach(rule => {
-                const button = createElement("button", "rule-list-button");
-
-                button.append(
-                    createElement("span", "", rule.name),
-                    createElement("span", "", "›")
-                );
-
-                button.addEventListener("click", () => {
-                    showRuleModal(rule);
-                });
-
-                ruleList.append(button);
-            });
-
-            modal.append(ruleList);
-        }
-    }
-
-    const closeButton = createElement("button", "modal-close", "Schließen");
-
-    closeButton.addEventListener("click", () => {
-        document.querySelector(".modal-overlay")?.remove();
+    viewport.addEventListener("pointercancel", () => {
+        startX = null;
+        startY = null;
     });
 
-    modal.append(closeButton);
+    // Vorhandene Regeln direkt unter dem Bild anzeigen.
+    renderRules(modal, card);
 }
 
 // =========================================
@@ -263,9 +298,7 @@ function renderForceCard(force) {
             "force-card-image"
         );
 
-        image.addEventListener("click", () => {
-            showCardModal(force, true);
-        });
+        image.addEventListener("click", () => showCardModal(force));
 
         wrapper.append(label, image);
         sides.append(wrapper);
@@ -307,9 +340,7 @@ function renderUnitCards() {
                 "unit-card-image"
             );
 
-            image.addEventListener("click", () => {
-                showCardModal(unit);
-            });
+            image.addEventListener("click", () => showCardModal(unit));
 
             wrapper.append(label, image);
             images.append(wrapper);
@@ -439,7 +470,6 @@ async function initializeSelection() {
     try {
         gameData = await loadGameData();
 
-        // Bildpfade aus dem Katalog ergänzen.
         const catalog = gameData.catalog;
 
         gameData.forces.forEach((force, forceIndex) => {
@@ -453,7 +483,6 @@ async function initializeSelection() {
             });
 
             const option = document.createElement("option");
-
             option.value = force.id;
             option.textContent = force.name;
 
@@ -461,9 +490,7 @@ async function initializeSelection() {
         });
 
     } catch (error) {
-        showMessage(
-            `Force-Daten konnten nicht geladen werden: ${error.message}`
-        );
+        showMessage(`Force-Daten konnten nicht geladen werden: ${error.message}`);
     }
 }
 
@@ -480,3 +507,4 @@ function showMessage(message) {
 }
 
 initializeSelection();
+ 
