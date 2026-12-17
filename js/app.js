@@ -5,6 +5,10 @@ import {
     joinGame
 } from "./api.js";
 
+import {
+    loadGameData
+} from "./data.js";
+
 const STORAGE_KEY = "blkout_saved_games";
 
 // =========================================
@@ -40,10 +44,7 @@ function saveLocalGame(gameData, playerName) {
         savedGames.push(entry);
     }
 
-    localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(savedGames)
-    );
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(savedGames));
 }
 
 // =========================================
@@ -57,7 +58,6 @@ function showMessage(message) {
         output = document.createElement("p");
         output.id = "appMessage";
         output.setAttribute("role", "status");
-
         document.querySelector("main").prepend(output);
     }
 
@@ -65,7 +65,7 @@ function showMessage(message) {
 }
 
 // =========================================
-// ALLGEMEINES MODAL-SYSTEM
+// MODAL-SYSTEM
 // =========================================
 
 function createModal() {
@@ -121,7 +121,6 @@ function showNameModal() {
 
         function closeModal(value) {
             if (finished) return;
-
             finished = true;
             overlay.remove();
             resolve(value);
@@ -140,25 +139,15 @@ function showNameModal() {
         }
 
         submitButton.addEventListener("click", submitName);
-
-        cancelButton.addEventListener("click", () => {
-            closeModal(null);
-        });
+        cancelButton.addEventListener("click", () => closeModal(null));
 
         input.addEventListener("keydown", (event) => {
-            if (event.key === "Enter") {
-                submitName();
-            }
-
-            if (event.key === "Escape") {
-                closeModal(null);
-            }
+            if (event.key === "Enter") submitName();
+            if (event.key === "Escape") closeModal(null);
         });
 
         overlay.addEventListener("click", (event) => {
-            if (event.target === overlay) {
-                closeModal(null);
-            }
+            if (event.target === overlay) closeModal(null);
         });
 
         modal.append(
@@ -210,7 +199,6 @@ function showModal({
         const playerInfo = document.createElement("p");
         playerInfo.className = "modal-player";
         playerInfo.textContent = `Du bist Spieler ${player}.`;
-
         modal.appendChild(playerInfo);
     }
 
@@ -235,14 +223,10 @@ function showModal({
     closeButton.className = "modal-close";
     closeButton.textContent = "Weiter";
 
-    closeButton.addEventListener("click", () => {
-        overlay.remove();
-    });
+    closeButton.addEventListener("click", () => overlay.remove());
 
     overlay.addEventListener("click", (event) => {
-        if (event.target === overlay) {
-            overlay.remove();
-        }
+        if (event.target === overlay) overlay.remove();
     });
 
     modal.appendChild(closeButton);
@@ -263,21 +247,16 @@ const gameCodeInput = document.getElementById("gameCode");
 createButton.addEventListener("click", async () => {
     const playerName = await showNameModal();
 
-    if (!playerName) {
-        return;
-    }
+    if (!playerName) return;
 
     createButton.disabled = true;
     showMessage("Partie wird erstellt ...");
 
     try {
         const result = await createGame(playerName);
-
         saveLocalGame(result, playerName);
 
-        showMessage(
-            `Partie erstellt! Dein Spielcode lautet: ${result.code}`
-        );
+        showMessage(`Partie erstellt! Dein Spielcode lautet: ${result.code}`);
 
         showModal({
             title: "Partie erstellt!",
@@ -286,7 +265,6 @@ createButton.addEventListener("click", async () => {
             player: result.player,
             copyButton: true
         });
-
     } catch (error) {
         showMessage(`Fehler: ${error.message}`);
     } finally {
@@ -308,21 +286,16 @@ joinButton.addEventListener("click", async () => {
 
     const playerName = await showNameModal();
 
-    if (!playerName) {
-        return;
-    }
+    if (!playerName) return;
 
     joinButton.disabled = true;
     showMessage("Partie wird gesucht ...");
 
     try {
         const result = await joinGame(code, playerName);
-
         saveLocalGame(result, playerName);
 
-        showMessage(
-            `Du bist der Partie ${result.code} beigetreten!`
-        );
+        showMessage(`Du bist der Partie ${result.code} beigetreten!`);
 
         showModal({
             title: "Beitritt erfolgreich!",
@@ -333,7 +306,6 @@ joinButton.addEventListener("click", async () => {
         });
 
         gameCodeInput.value = "";
-
     } catch (error) {
         showMessage(`Fehler: ${error.message}`);
     } finally {
@@ -349,12 +321,25 @@ async function initializeApp() {
     try {
         await checkAPI();
 
-        showMessage("Verbindung zum BLKOUT-Server hergestellt.");
+        showMessage("Server verbunden. Spieldaten werden geladen ...");
+
+        const gameData = await loadGameData();
+
+        const forceCount = gameData.forces.length;
+
+        const unitCount = gameData.forces.reduce(
+            (total, force) => total + force.units.length,
+            0
+        );
+
+        showMessage(
+            `Verbindung erfolgreich! ${forceCount} Forces und ${unitCount} Unit Cards geladen.`
+        );
+
+        console.log("BLKOUT-Spieldaten:", gameData);
 
     } catch (error) {
-        showMessage(
-            `Server nicht erreichbar: ${error.message}`
-        );
+        showMessage(`Fehler beim Start: ${error.message}`);
     }
 }
 
