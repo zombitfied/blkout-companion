@@ -1,0 +1,104 @@
+
+{
+  "schemaVersion": 1,
+  "keywords": [
+    {
+      "id": "cyclic",
+      "name": "Cyclic",
+      "category": "weapon",
+      "rule": "This Model may make one Shoot or Ready Action after Shooting."
+    },
+    {
+      "id": "heavy",
+      "name": "Heavy",
+      "category": "weapon",
+      "rule": "+1 Shot if this Model did not Move."
+    },
+    {
+      "id": "sustained",
+      "name": "Sustained (X)",
+      "category": "weapon",
+      "rule": "The Target must roll X Armor D10 after marking Damage. Each Failed D10 applies the Weapon's Damage to the Target."
+    },
+    {
+      "id": "cqb",
+      "name": "CQB",
+      "category": "weapon",
+      "rule": "This Weapon ignores Cover when Targeting Models in half of its Range."
+    },
+    {
+      "id": "blast",
+      "name": "Blast (X)",
+      "category": "weapon",
+      "rule": "Explosive Weapons with Blast(X) cannot Target Infantry Models directly. Place a Blast Marker within Line of Sight and make a Skill Check. Infantry Models within X inches of the Marker must make an Armor Check. Damage caused this way is considered Blast Damage."
+    },
+    {
+      "id": "jump",
+      "name": "Jump (X)",
+      "category": "movement",
+      "rule": "Models with Jump(X) can Jump as a Movement. The Model may be placed anywhere within X inches horizontally and X inches vertically without passing through Terrain."
+    },
+    {
+      "id": "pinned",
+      "name": "Pinned",
+      "category": "marker",
+      "rule": "A Unit with a Pinned Marker must remove their Pinned Marker instead of Moving any of their Models during the Reposition Step."
+    },
+    {
+      "id": "stims",
+      "name": "Stims",
+      "category": "battle-drill",
+      "faction": "harlow_1st_reaction_force",
+      "rule": "Models in this Unit gain +2 Movement for their Activation."
+    },
+    {
+      "id": "assaulters",
+      "name": "Assaulters",
+      "category": "battle-drill",
+      "faction": "harlow_1st_reaction_force",
+      "rule": "Models in this Unit cannot be Targeted by Overwatch when making a Full Move."
+    },
+    {
+      "id": "chaff",
+      "name": "Chaff",
+      "category": "battle-drill",
+      "faction": "harlow_1st_reaction_force",
+      "rule": "Place a Smoke Token (Chaff) within 6 inches of a Model in this Unit before Activating. Chaff Smoke Tokens Dissipate on a 10+."
+    },
+    {
+      "id": "harlow-force-rule",
+      "name": "Harlow 1st Reaction Force",
+      "category": "force-rule",
+      "faction": "harlow_1st_reaction_force",
+      "rule": "Harlow First Reaction Force Units gain +2 Movement when Sprinting."
+    },
+    {
+      "id": "linked",
+      "name": "Linked",
+      "category": "battle-drill",
+      "faction": "manticor_borz_group",
+      "rule": "When a Model in this Unit makes the Ready Action, one Model in the Unit that has already made an Action may gain a Ready Token instead of the Model making the Action."
+    },
+    {
+      "id": "targeting-smoke",
+      "name": "Targeting Smoke",
+      "category": "battle-drill",
+      "faction": "manticor_borz_group",
+      "rule": "Place a Smoke Token within 6 inches of any Model in this Unit. This Unit will ignore the effects of the Smoke Token during their Activation. Enemy Units will treat the Smoke Token as normal."
+    },
+    {
+      "id": "thorax-shields",
+      "name": "Thorax Shields",
+      "category": "battle-drill",
+      "faction": "manticor_borz_group",
+      "rule": "Models in this Unit gain +1D10 for Armor Checks during this Activation."
+    },
+    {
+      "id": "manticor-force-rule",
+      "name": "Manticor Borz Group",
+      "category": "force-rule",
+      "faction": "manticor_borz_group",
+      "rule": "Manticor Borz Group Models ignore the first point of Damage suffered from a Blast Weapon."
+    }
+  ]
+}
