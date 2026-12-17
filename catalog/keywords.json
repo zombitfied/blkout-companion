@@ -99,7 +99,7 @@
       "category": "force-rule",
       "faction": "manticor_borz_group",
       "rule": "Manticor Borz Group Models ignore the first point of Damage suffered from a Blast Weapon."
-    }
+    },
 {
   "id": "medium",
   "name": "Medium",
