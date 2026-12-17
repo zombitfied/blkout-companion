@@ -410,3 +410,22 @@ input::placeholder {
         transition: none;
     }
 }
+/* =========================================
+   SICHTBARKEIT
+========================================= */
+
+[hidden] {
+    display: none !important;
+}
+
+/* =========================================
+   ABSTAND ZWISCHEN BUTTONS
+========================================= */
+
+.panel .btn {
+    margin-bottom: 12px;
+}
+
+.panel .btn:last-child {
+    margin-bottom: 0;
+}
