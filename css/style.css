@@ -721,3 +721,239 @@ select {
 .zoom-card-image.slide-in-right {
     transform: translateX(115%);
 }
+
+/* =========================================
+   BLKOUT COMPANION - KARTEN-MODAL UPDATE
+========================================= */
+
+/* Force Cards: weniger Beschnitt links und rechts.
+   Vorher: 7 %, jetzt: 5 %. */
+.force-card-image {
+    clip-path: inset(5% 5%);
+    transform: scale(1.105, 1.111);
+}
+
+/* Kartenmodal: mehr Platz für die Karten */
+.card-modal {
+    position: relative;
+    max-width: 680px;
+    padding: 22px 18px;
+}
+
+/* Überschrift und X-Button */
+.card-modal-header {
+    position: relative;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 14px;
+    padding-right: 42px;
+}
+
+.card-modal-header h2 {
+    width: 100%;
+    margin: 0;
+    text-align: center;
+}
+
+.card-modal-x {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    transform: translateY(-50%);
+
+    width: 46px;
+    height: 46px;
+    padding: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border: 1px solid var(--border);
+    border-radius: 50%;
+
+    background: var(--bg-input);
+    color: var(--modal-accent);
+
+    font-size: 32px;
+    line-height: 1;
+    cursor: pointer;
+
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.card-modal-x:hover {
+    background: rgba(214, 91, 69, 0.15);
+    border-color: var(--accent);
+}
+
+/* Kartenbild im Modal */
+.card-image-area {
+    width: 100%;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 0 auto 12px;
+}
+
+.zoom-card-image {
+    display: block;
+    max-width: 100%;
+    max-height: 65vh;
+    max-height: 65dvh;
+
+    width: auto;
+    height: auto;
+    margin: 0 auto;
+
+    object-fit: contain;
+    border-radius: 0;
+
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-drag: none;
+
+    transition: transform 0.16s ease, opacity 0.16s ease;
+}
+
+/* Swipe-Animation */
+.zoom-card-image.card-slide-out-left {
+    transform: translateX(-110%);
+    opacity: 0;
+}
+
+.zoom-card-image.card-slide-out-right {
+    transform: translateX(110%);
+    opacity: 0;
+}
+
+.zoom-card-image.card-slide-in-left {
+    transform: translateX(-35%);
+    opacity: 0;
+}
+
+.zoom-card-image.card-slide-in-right {
+    transform: translateX(35%);
+    opacity: 0;
+}
+
+/* Keyword-Bereich */
+.keyword-area {
+    margin-top: 18px;
+    text-align: left;
+}
+
+.keyword-heading {
+    margin: 0 0 10px;
+    font-size: 18px;
+    color: var(--text-main);
+}
+
+.keyword-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.keyword-button {
+    padding: 8px 12px;
+
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+
+    background: var(--bg-input);
+    color: var(--modal-accent);
+
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+
+    transition:
+        background 0.2s ease,
+        color 0.2s ease;
+}
+
+.keyword-button.active,
+.keyword-button:hover {
+    background: var(--accent);
+    color: white;
+}
+
+/* Alle Keyword-Erklärungen gemeinsam */
+.keyword-explanations {
+    margin-top: 14px;
+    padding: 14px;
+
+    border: 1px solid var(--border);
+    border-radius: 8px;
+
+    background: rgba(0, 0, 0, 0.16);
+}
+
+.keyword-explanations[hidden] {
+    display: none !important;
+}
+
+.keyword-explanation {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.keyword-explanation:first-child {
+    padding-top: 0;
+}
+
+.keyword-explanation:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+.keyword-explanation h4 {
+    margin: 0 0 6px;
+    color: var(--modal-accent);
+    font-size: 15px;
+}
+
+.keyword-explanation p {
+    margin: 0;
+    color: var(--text-main);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+/* Kleine Bildschirme */
+@media (max-width: 480px) {
+    .card-modal {
+        padding: 18px 14px;
+    }
+
+    .card-modal-header {
+        min-height: 44px;
+        margin-bottom: 12px;
+    }
+
+    .card-modal-x {
+        width: 40px;
+        height: 40px;
+        font-size: 28px;
+    }
+
+    .zoom-card-image {
+        max-height: 65vh;
+        max-height: 65dvh;
+    }
+}
+
+/* Animationen bei reduzierter Bewegung deaktivieren */
+@media (prefers-reduced-motion: reduce) {
+    .zoom-card-image,
+    .card-modal-x,
+    .keyword-button {
+        transition: none;
+    }
+}
