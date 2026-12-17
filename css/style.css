@@ -598,3 +598,22 @@ select {
         transition: none;
     }
 }
+
+/* =========================================
+   KARTENBILDER - ZUSCHNITT
+========================================= */
+
+/* Karten in der Force- und Unit-Auswahl */
+.force-card-image,
+.unit-card-image {
+    border: none;
+    border-radius: 0;
+    clip-path: inset(2% round 7px);
+}
+
+/* Vergrößerte Karten in der Detailansicht */
+.zoom-card-image {
+    border-radius: 0;
+    clip-path: inset(2% round 7px);
+}
+
