@@ -22,28 +22,39 @@ async function loadJSON(path) {
 // =========================================
 
 export async function loadGameData() {
-    // Zentralen Katalog laden
     const catalog = await loadJSON("catalog/catalog.json");
 
     if (!Array.isArray(catalog.forces)) {
-        throw new Error("Der Datenkatalog enthält keine gültige Force-Liste.");
+        throw new Error(
+            "Der Datenkatalog enthält keine gültige Force-Liste."
+        );
     }
 
     const forces = [];
 
-    // Jede Force und ihre Unit Cards laden
     for (const forceEntry of catalog.forces) {
+
+        // Force-Daten laden
         const force = await loadJSON(forceEntry.forceFile);
+
+        // Force-Bilder aus dem Katalog ergänzen
+        force.images = forceEntry.images || null;
 
         const units = [];
 
+        // Zugehörige Unit Cards laden
         for (const unitPath of forceEntry.units) {
             const unit = await loadJSON(unitPath);
+
+            // Unit-Bilder anhand des Dateipfads zuordnen
+            unit.images = catalog.unitImages?.[unitPath] || null;
+
             units.push(unit);
         }
 
         forces.push({
             ...force,
+            images: forceEntry.images || null,
             units
         });
     }
@@ -81,4 +92,3 @@ export function getUnitById(gameData, unitId) {
 
     return null;
 }
- 
