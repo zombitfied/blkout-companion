@@ -478,6 +478,6 @@ function showPreparationSummary() {
         gameSize: selectedGameSize,
         groupCount: selectedGroupCount
     });
-});
+}
 
 initializeApp();
