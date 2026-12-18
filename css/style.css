@@ -1152,3 +1152,37 @@ select {
     font-weight: normal !important;
     line-height: 1.4 !important;
 }
+
+/* =========================================
+   KARTENÜBERSICHT - NUR VORDERSEITEN
+========================================= */
+
+.force-card-sides {
+    display: flex;
+    justify-content: center;
+}
+
+.force-card-sides .card-side {
+    width: 100%;
+    max-width: 460px;
+}
+
+.force-card-image {
+    width: 100%;
+    height: auto;
+}
+
+.unit-card-images {
+    display: flex;
+    justify-content: center;
+}
+
+.unit-card-images .card-side {
+    width: 100%;
+    max-width: 360px;
+}
+
+.unit-card-image {
+    width: 100%;
+    height: auto;
+}
