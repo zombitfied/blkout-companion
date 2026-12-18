@@ -488,9 +488,15 @@ select {
     -webkit-user-drag: none;
 }
 
+
+/* Force Card: vollständiges Bild zeigen, keinen Text abschneiden. */
 .force-card-zoom-image {
-    clip-path: inset(5% 3%);
-    transform: scale(1.06, 1.111);
+    clip-path: none !important;
+    transform: none !important;
+    max-width: 100%;
+    max-height: 65vh;
+    max-height: 65dvh;
+    object-fit: contain;
 }
 
 .card-flip-animation {
