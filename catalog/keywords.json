@@ -242,8 +242,7 @@
       "id": "one-shot-only",
       "name": "1 Shot only",
       "category": "global",
-      "rule": "Keyword",
-      "definitionStatus": "pending"
+      "rule": "This piece of equipment can be used a limited number of times."
     }
   ]
 }
