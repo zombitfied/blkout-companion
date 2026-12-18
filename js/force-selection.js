@@ -21,10 +21,7 @@ const confirmButton = document.getElementById("confirmForceSelection");
 function createElement(tag, className = "", text = "") {
     const element = document.createElement(tag);
 
-    if (className) {
-        element.className = className;
-    }
-
+    if (className) element.className = className;
     if (text !== undefined && text !== null) {
         element.textContent = text;
     }
@@ -55,35 +52,25 @@ function createCardImage(path, alt, className = "") {
 
 async function loadKeywordCatalog() {
     const possiblePaths = [
-        "./catalog/keywords.json",
-        "./keywords.json"
+        "./keywords.json",
+        "./catalog/keywords.json"
     ];
 
     for (const path of possiblePaths) {
         try {
             const response = await fetch(path);
 
-            if (!response.ok) {
-                continue;
-            }
+            if (!response.ok) continue;
 
             const data = await response.json();
 
             if (Array.isArray(data.keywords)) {
                 keywordCatalog = data.keywords;
-
-                console.log(
-                    `${keywordCatalog.length} Keywords geladen.`
-                );
-
+                console.log(`${keywordCatalog.length} Keywords geladen.`);
                 return;
             }
-
         } catch (error) {
-            console.warn(
-                `Keyword-Datei konnte nicht geladen werden: ${path}`,
-                error
-            );
+            console.warn(`Keyword-Datei nicht gefunden: ${path}`);
         }
     }
 
@@ -100,9 +87,8 @@ function normalizeKeyword(value) {
     return String(value)
         .trim()
         .toLowerCase()
-        .replace(/\s*\([^)]*\)\s*/g, " ")
-        .replace(/\s+/g, " ")
-        .trim();
+        .replace(/\s*\([^)]*\)\s*$/, "")
+        .replace(/\s+/g, " ");
 }
 
 function findKeywordDefinition(name) {
@@ -120,20 +106,16 @@ function findKeywordDefinition(name) {
 // KEYWORDS AUS KARTEN ERMITTELN
 // =========================================
 
-function collectKeywords(card, isForceCard = false) {
+function collectKeywords(card) {
     const found = new Map();
 
     function addKeyword(value) {
-        if (typeof value !== "string" || !value.trim()) {
-            return;
-        }
+        if (typeof value !== "string" || !value.trim()) return;
 
         const displayName = value.trim();
         const key = normalizeKeyword(displayName);
 
-        if (!key || found.has(key)) {
-            return;
-        }
+        if (!key || found.has(key)) return;
 
         found.set(key, {
             name: displayName,
@@ -142,9 +124,7 @@ function collectKeywords(card, isForceCard = false) {
     }
 
     function scanObject(value) {
-        if (!value || typeof value !== "object") {
-            return;
-        }
+        if (!value || typeof value !== "object") return;
 
         if (Array.isArray(value)) {
             value.forEach(scanObject);
@@ -152,26 +132,13 @@ function collectKeywords(card, isForceCard = false) {
         }
 
         Object.entries(value).forEach(([key, entry]) => {
-
-            // Bei Force Cards niemals die Unit Cards durchsuchen.
-            if (isForceCard && key === "units") {
-                return;
-            }
-
-            if (
-                key === "keywords" ||
-                key === "abilities"
-            ) {
+            if (key === "keywords" || key === "abilities") {
                 if (Array.isArray(entry)) {
                     entry.forEach(addKeyword);
                 } else if (typeof entry === "string") {
                     addKeyword(entry);
                 }
-
-                return;
-            }
-
-            if (entry && typeof entry === "object") {
+            } else if (entry && typeof entry === "object") {
                 scanObject(entry);
             }
         });
@@ -183,37 +150,119 @@ function collectKeywords(card, isForceCard = false) {
 }
 
 // =========================================
-// ERKLÄRUNGSNAMEN NORMALISIEREN
+// ZUSÄTZLICHE SONDERREGELN ERMITTELN
 // =========================================
 
-function getExplanationName(item) {
-    if (item.definition?.name) {
-        return item.definition.name;
+function collectSpecialRules(card) {
+    const rules = [];
+    const seen = new Set();
+
+    function addRule(name, text) {
+        if (!text) return;
+
+        const cleanText = String(text).trim();
+        if (!cleanText) return;
+
+        const key = cleanText.toLowerCase();
+
+        if (seen.has(key)) return;
+
+        seen.add(key);
+
+        rules.push({
+            name: name || "Sonderregel",
+            text: cleanText
+        });
     }
 
-    return item.name;
+    [
+        "specialRules",
+        "unitRules",
+        "forceRules"
+    ].forEach(property => {
+        const entries = card[property];
+
+        if (!Array.isArray(entries)) return;
+
+        entries.forEach((entry, index) => {
+            if (typeof entry === "string") {
+                addRule(`Regel ${index + 1}`, entry);
+            } else if (entry && typeof entry === "object") {
+                addRule(
+                    entry.name || `Regel ${index + 1}`,
+                    entry.text || entry.rule || ""
+                );
+            }
+        });
+    });
+
+    return rules;
 }
 
 // =========================================
 // KEYWORD- UND REGELANZEIGE
 // =========================================
 
-function renderKeywordSection(modal, card, isForceCard = false) {
-    const keywords = collectKeywords(card, isForceCard);
+function renderKeywordSection(modal, card) {
+    const keywords = collectKeywords(card);
+    const specialRules = collectSpecialRules(card);
 
-    if (keywords.length === 0) {
+    const availableDefinitions = keywords.filter(item => {
+        const definition = item.definition;
+
+        return (
+            definition &&
+            definition.rule &&
+            definition.definitionStatus !== "pending" &&
+            definition.rule.trim().toLowerCase() !== "keyword"
+        );
+    });
+
+    if (keywords.length === 0 && specialRules.length === 0) {
         return;
     }
 
-    const keywordSection = createElement(
-        "section",
-        "keyword-section"
-    );
+    if (keywords.length > 0) {
+        const keywordSection = createElement(
+            "section",
+            "keyword-section"
+        );
 
-    const keywordList = createElement(
-        "div",
-        "keyword-list"
-    );
+        keywordSection.append(
+            createElement("h3", "keyword-heading", "Keywords")
+        );
+
+        const keywordList = createElement("div", "keyword-list");
+
+        keywords.forEach(item => {
+            const term = createElement(
+                "span",
+                "keyword-term",
+                item.name
+            );
+
+            term.tabIndex = 0;
+            term.setAttribute("role", "button");
+            term.setAttribute(
+                "aria-label",
+                `Erklärungen anzeigen: ${item.name}`
+            );
+
+            term.addEventListener("click", toggleExplanations);
+
+            term.addEventListener("keydown", event => {
+                if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    toggleExplanations();
+                }
+            });
+
+            keywordList.append(term);
+        });
+
+        keywordSection.append(keywordList);
+        modal.append(keywordSection);
+    }
 
     const explanationPanel = createElement(
         "div",
@@ -222,71 +271,57 @@ function renderKeywordSection(modal, card, isForceCard = false) {
 
     explanationPanel.hidden = true;
 
-    // Alle gefundenen Begriffe anzeigen.
-    keywords.forEach(item => {
-        const term = createElement(
-            "span",
-            "keyword-term",
-            item.name
-        );
-
-        term.tabIndex = 0;
-        term.setAttribute("role", "button");
-
-        term.setAttribute(
-            "aria-label",
-            `Erklärungen anzeigen: ${item.name}`
-        );
-
-        term.addEventListener("click", toggleExplanations);
-
-        term.addEventListener("keydown", event => {
-            if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                toggleExplanations();
-            }
-        });
-
-        keywordList.append(term);
-    });
-
-    keywordSection.append(keywordList);
-
-    // Für jedes Keyword eine Erklärung erzeugen.
-    keywords.forEach(item => {
+    availableDefinitions.forEach(item => {
         const entry = createElement(
             "article",
             "keyword-explanation"
         );
 
-        const name = getExplanationName(item);
-
-        const ruleText =
-            item.definition?.rule &&
-            item.definition.rule.trim().toLowerCase() !== "keyword"
-                ? item.definition.rule
-                : "Keyword";
-
-        const term = createElement(
-            "span",
-            "keyword-explanation-name",
-            `${name}: `
+        entry.append(
+            createElement(
+                "h4",
+                "keyword-explanation-name",
+                item.name
+            ),
+            createElement(
+                "p",
+                "keyword-explanation-text",
+                item.definition.rule
+            )
         );
 
-        const text = createElement(
-            "span",
-            "keyword-explanation-text",
-            ruleText
-        );
-
-        entry.append(term, text);
         explanationPanel.append(entry);
     });
 
-    keywordSection.append(explanationPanel);
-    modal.append(keywordSection);
+    specialRules.forEach(rule => {
+        const entry = createElement(
+            "article",
+            "keyword-explanation"
+        );
+
+        entry.append(
+            createElement(
+                "h4",
+                "keyword-explanation-name",
+                rule.name
+            ),
+            createElement(
+                "p",
+                "keyword-explanation-text",
+                rule.text
+            )
+        );
+
+        explanationPanel.append(entry);
+    });
+
+    if (explanationPanel.children.length > 0) {
+        modal.append(explanationPanel);
+    }
 
     function toggleExplanations() {
+        if (explanationPanel.children.length === 0) return;
+
         explanationPanel.hidden = !explanationPanel.hidden;
     }
 }
@@ -312,6 +347,10 @@ function createCardModal(title) {
     closeButton.type = "button";
     closeButton.setAttribute("aria-label", "Schließen");
 
+    closeButton.addEventListener("click", () => {
+        overlay.remove();
+    });
+
     const header = createElement("div", "card-modal-header");
     header.append(heading, closeButton);
 
@@ -319,32 +358,13 @@ function createCardModal(title) {
     overlay.append(modal);
     document.body.append(overlay);
 
-    function closeModal() {
-        overlay.remove();
-        document.removeEventListener("keydown", handleEscape);
-    }
-
-    closeButton.addEventListener("click", closeModal);
-
     overlay.addEventListener("click", event => {
         if (event.target === overlay) {
-            closeModal();
+            overlay.remove();
         }
     });
 
-    function handleEscape(event) {
-        if (event.key === "Escape") {
-            closeModal();
-        }
-    }
-
-    document.addEventListener("keydown", handleEscape);
-
-    return {
-        overlay,
-        modal,
-        closeModal
-    };
+    return { overlay, modal };
 }
 
 // =========================================
@@ -352,7 +372,7 @@ function createCardModal(title) {
 // =========================================
 
 function showCardModal(card, isForceCard = false) {
-    const { modal } = createCardModal(card.name);
+    const { overlay, modal } = createCardModal(card.name);
 
     const imageWrapper = createElement(
         "div",
@@ -369,15 +389,8 @@ function showCardModal(card, isForceCard = false) {
         imageClass
     );
 
-    // Horizontales Wischen, vertikales Scrollen bleibt möglich.
-    image.style.touchAction = "pan-y";
-
     imageWrapper.append(image);
     modal.append(imageWrapper);
-
-    // =====================================
-    // VORDER- UND RÜCKSEITE WECHSELN
-    // =====================================
 
     let currentSide = "front";
     let startX = null;
@@ -389,22 +402,16 @@ function showCardModal(card, isForceCard = false) {
 
         const nextImage = card.images?.[nextSide];
 
-        if (!nextImage) {
-            return;
-        }
+        if (!nextImage) return;
 
         currentSide = nextSide;
 
         image.classList.remove("card-flip-animation");
-
         void image.offsetWidth;
 
         image.src = nextImage;
-
         image.alt = `${card.name} ${
-            currentSide === "front"
-                ? "Vorderseite"
-                : "Rückseite"
+            currentSide === "front" ? "Vorderseite" : "Rückseite"
         }`;
 
         image.classList.add("card-flip-animation");
@@ -416,9 +423,7 @@ function showCardModal(card, isForceCard = false) {
     });
 
     image.addEventListener("pointerup", event => {
-        if (startX === null || startY === null) {
-            return;
-        }
+        if (startX === null || startY === null) return;
 
         const deltaX = event.clientX - startX;
         const deltaY = event.clientY - startY;
@@ -439,118 +444,87 @@ function showCardModal(card, isForceCard = false) {
         startY = null;
     });
 
-    // =====================================
-    // KEYWORDS ANZEIGEN
-    // =====================================
+    renderKeywordSection(modal, card);
 
-    renderKeywordSection(modal, card, isForceCard);
+    function handleEscape(event) {
+        if (event.key === "Escape") {
+            overlay.remove();
+            document.removeEventListener("keydown", handleEscape);
+        }
+    }
+
+    document.addEventListener("keydown", handleEscape);
+
+    overlay.addEventListener("remove", () => {
+        document.removeEventListener("keydown", handleEscape);
+    });
 }
 
 // =========================================
 // FORCE-KARTE ANZEIGEN
+// NUR VORDERSEITE IN DER ÜBERSICHT
 // =========================================
 
 function renderForceCard(force) {
     forceCardDisplay.replaceChildren();
 
     forceCardDisplay.append(
-        createElement(
-            "h3",
-            "card-section-heading",
-            "Force Card"
-        )
+        createElement("h3", "card-section-heading", "Force Card")
     );
 
     const sides = createElement("div", "force-card-sides");
 
-    ["front", "back"].forEach(side => {
-        const wrapper = createElement("div", "card-side");
+    const wrapper = createElement("div", "card-side");
 
-        const label = createElement(
-            "p",
-            "card-side-label",
-            side === "front"
-                ? "Vorderseite"
-                : "Rückseite"
-        );
+    const image = createCardImage(
+        force.images?.front,
+        `${force.name} Vorderseite`,
+        "force-card-image"
+    );
 
-        const image = createCardImage(
-            force.images?.[side],
-            `${force.name} ${label.textContent}`,
-            "force-card-image"
-        );
-
-        image.addEventListener("click", () => {
-            showCardModal(force, true);
-        });
-
-        wrapper.append(label, image);
-        sides.append(wrapper);
+    image.addEventListener("click", () => {
+        showCardModal(force, true);
     });
 
+    wrapper.append(image);
+    sides.append(wrapper);
     forceCardDisplay.append(sides);
 }
 
 // =========================================
 // UNIT CARDS ANZEIGEN
+// NUR VORDERSEITEN IN DER ÜBERSICHT
 // =========================================
 
 function renderUnitCards() {
     unitCardsDisplay.replaceChildren();
 
-    if (!selectedForce) {
-        return;
-    }
+    if (!selectedForce) return;
 
     selectedForce.units.forEach(unit => {
-        const card = createElement(
-            "article",
-            "unit-card-entry"
-        );
+        const card = createElement("article", "unit-card-entry");
 
         card.append(
-            createElement(
-                "h3",
-                "unit-card-title",
-                unit.name
-            )
+            createElement("h3", "unit-card-title", unit.name)
         );
 
-        const images = createElement(
-            "div",
-            "unit-card-images"
+        const images = createElement("div", "unit-card-images");
+        const wrapper = createElement("div", "card-side");
+
+        const image = createCardImage(
+            unit.images?.front,
+            `${unit.name} Vorderseite`,
+            "unit-card-image"
         );
 
-        ["front", "back"].forEach(side => {
-            const wrapper = createElement("div", "card-side");
-
-            const label = createElement(
-                "p",
-                "card-side-label",
-                side === "front"
-                    ? "Vorderseite"
-                    : "Rückseite"
-            );
-
-            const image = createCardImage(
-                unit.images?.[side],
-                `${unit.name} ${label.textContent}`,
-                "unit-card-image"
-            );
-
-            image.addEventListener("click", () => {
-                showCardModal(unit, false);
-            });
-
-            wrapper.append(label, image);
-            images.append(wrapper);
+        image.addEventListener("click", () => {
+            showCardModal(unit, false);
         });
 
-        const selection = createElement(
-            "label",
-            "unit-selection"
-        );
+        wrapper.append(image);
+        images.append(wrapper);
 
+        const selection = createElement("label", "unit-selection");
         const checkbox = document.createElement("input");
 
         checkbox.type = "checkbox";
@@ -569,7 +543,6 @@ function renderUnitCards() {
                 }
 
                 selectedUnits.add(unit.id);
-
             } else {
                 selectedUnits.delete(unit.id);
             }
@@ -579,11 +552,7 @@ function renderUnitCards() {
 
         selection.append(
             checkbox,
-            createElement(
-                "span",
-                "",
-                "Für Partie auswählen"
-            )
+            createElement("span", "", "Für Partie auswählen")
         );
 
         card.append(images, selection);
@@ -617,7 +586,6 @@ forceSelect.addEventListener("change", () => {
     if (!selectedForce) {
         forceCardDisplay.replaceChildren();
         unitCardsDisplay.replaceChildren();
-
         updateSelectionCount();
         return;
     }
