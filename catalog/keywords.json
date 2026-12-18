@@ -3,28 +3,22 @@
   "schemaVersion": 1,
   "keywords": [
     {
-      "id": "cyclic",
-      "name": "Cyclic",
-      "category": "weapon",
-      "rule": "This Model may make one Shoot or Ready Action after Shooting."
+      "id": "ai",
+      "name": "AI",
+      "category": "global",
+      "rule": "This Model may be affected by Special Rules that only affect AI Models."
     },
     {
-      "id": "heavy",
-      "name": "Heavy",
+      "id": "ap",
+      "name": "AP (X)",
       "category": "weapon",
-      "rule": "+1 Shot if this Model did not Move."
+      "rule": "When a weapon with AP(X) inflicts damage, increase the Target's Armor Check by +X for that attack."
     },
     {
-      "id": "sustained",
-      "name": "Sustained (X)",
+      "id": "auto",
+      "name": "Auto (X)",
       "category": "weapon",
-      "rule": "The Target must roll X Armor D10 after marking Damage. Each Failed D10 applies the Weapon's Damage to the Target."
-    },
-    {
-      "id": "cqb",
-      "name": "CQB",
-      "category": "weapon",
-      "rule": "This Weapon ignores Cover when Targeting Models in half of its Range."
+      "rule": "After making a Shoot Action with this Weapon, this Model may make up to X additional Shoot Actions with that Weapon, which cannot be Reacted to. Each additional attack must target a different Model within 4 inches of the original Target. If the Weapon also has Cyclic, the Model may chain multiple Auto(X) attacks. All Targets must remain within the Weapon's minimum and maximum Range."
     },
     {
       "id": "blast",
@@ -33,16 +27,160 @@
       "rule": "Explosive Weapons with Blast(X) cannot Target Infantry Models directly. Place a Blast Marker within Line of Sight and make a Skill Check. Infantry Models within X inches of the Marker must make an Armor Check. Damage caused this way is considered Blast Damage."
     },
     {
+      "id": "controller",
+      "name": "Controller",
+      "category": "global",
+      "rule": "This Unit may activate a friendly Unit after completing its Activation, without spending a Control Point. If Controller is granted by a Specialist, the ability is lost when that Model is removed from play."
+    },
+    {
+      "id": "cqb",
+      "name": "CQB",
+      "category": "weapon",
+      "rule": "This Weapon may re-roll all failed Shots against a Target within half of its maximum Range."
+    },
+    {
+      "id": "cyclic",
+      "name": "Cyclic",
+      "category": "weapon",
+      "rule": "After making a Shoot Action with this Weapon, this Model may immediately make one additional Shoot or Ready Action. The extra Shoot Action is treated the same as any regular Shoot Action, subject to the Weapon's special rules. The additional Shoot Action must be made with the Weapon that triggered Cyclic. Cyclic cannot be used in Reactions."
+    },
+    {
+      "id": "data-knife",
+      "name": "Data Knife",
+      "category": "global",
+      "rule": "This Model may make a Data Attack Action targeting an AI or Powered Model within Range. On a successful Skill Check, deal 1 Damage with no Armor Check allowed."
+    },
+    {
+      "id": "data-spike",
+      "name": "Data Spike",
+      "category": "global",
+      "rule": "This Model may make a Data Attack Action to either apply a Pinned Marker to an enemy Unit or remove a Pinned Marker from a friendly Unit, on a successful Skill Check."
+    },
+    {
+      "id": "deployed",
+      "name": "Deployed",
+      "category": "global",
+      "rule": "If this Model Moved during its Reposition Step, it rolls only 1D10 when using this Weapon in its Activation. Reactions are not affected."
+    },
+    {
+      "id": "drone",
+      "name": "Drone",
+      "category": "global",
+      "rule": "This Model cannot engage in CQC, use ladders, or Lean Out to gain Line of Sight."
+    },
+    {
+      "id": "emp",
+      "name": "EMP",
+      "category": "weapon",
+      "rule": "This Weapon can only Damage Units with the AI Special Rule, and that Damage ignores Armor Checks."
+    },
+    {
+      "id": "heavy",
+      "name": "Heavy",
+      "category": "weapon",
+      "rule": "If this Model did not Move during its Reposition Step, it rolls an extra 1D10 when using this Weapon in its Activation. Reactions with this Weapon always roll an extra 1D10."
+    },
+    {
+      "id": "indirect",
+      "name": "Indirect",
+      "category": "weapon",
+      "rule": "This Weapon may Target an enemy Model in Line of Sight to another Model in its Group, but Range is still measured from the firing Model."
+    },
+    {
+      "id": "jammer",
+      "name": "Jammer",
+      "category": "global",
+      "rule": "Models within range of a Jammer ignore the effects of Pinned Markers on their Unit, though Models outside the Jammer's range remain Pinned."
+    },
+    {
       "id": "jump",
       "name": "Jump (X)",
       "category": "movement",
       "rule": "Models with Jump(X) can Jump as a Movement. The Model may be placed anywhere within X inches horizontally and X inches vertically without passing through Terrain."
     },
     {
+      "id": "lethal",
+      "name": "Lethal",
+      "category": "global",
+      "rule": "This Model rolls 3D10 for CQC Skill Checks."
+    },
+    {
+      "id": "low-tech",
+      "name": "Low Tech",
+      "category": "global",
+      "rule": "This Unit cannot gain Pinned Markers from Data Attacks and cannot be targeted by Weapons with the Indirect special rule."
+    },
+    {
+      "id": "medium",
+      "name": "Medium",
+      "category": "weapon",
+      "rule": "This Weapon may re-roll one failed Shot when used in a Shoot Action."
+    },
+    {
+      "id": "melee",
+      "name": "Melee",
+      "category": "weapon",
+      "rule": "This Weapon ignores Cover penalties. When used in a Shoot Action, place the attacker Base-to-Base with its Target before resolving the Action and any Reactions. Targets may only Return Fire with a Melee Weapon or Juke."
+    },
+    {
+      "id": "outsourced",
+      "name": "Outsourced",
+      "category": "global",
+      "rule": "Models in this Unit cannot use Battle Drills, Armory Items, or the Force Rule. Some Specialists may have exceptions to this rule."
+    },
+    {
       "id": "pinned",
       "name": "Pinned",
       "category": "marker",
       "rule": "A Unit with a Pinned Marker must remove their Pinned Marker instead of Moving any of their Models during the Reposition Step."
+    },
+    {
+      "id": "powered",
+      "name": "Powered",
+      "category": "global",
+      "rule": "This Model may be affected by Special Rules that affect Powered Models."
+    },
+    {
+      "id": "reinforcements",
+      "name": "Reinforcements",
+      "category": "global",
+      "rule": "At the end of this Unit's Activation, mark one box to return a Destroyed Model from this Unit. Place the returned Model within 4 inches of another Model from this Unit and out of Line of Sight of all Enemy Models."
+    },
+    {
+      "id": "seeking",
+      "name": "Seeking",
+      "category": "weapon",
+      "rule": "This Weapon ignores the -1D10 penalty for shooting a Target in Cover."
+    },
+    {
+      "id": "shield",
+      "name": "Shield",
+      "category": "global",
+      "rule": "This Model and one Friendly Infantry Model in Base-to-Base with it both gain Cover. Only one Friendly Model may be in Base-to-Base with this Model at a time."
+    },
+    {
+      "id": "smoke-grenade",
+      "name": "Smoke Grenade (X)",
+      "category": "global",
+      "rule": "Before this Unit's Reposition Phase, place a Smoke Token within X inches of one of its Models."
+    },
+    {
+      "id": "spotter",
+      "name": "Spotter",
+      "category": "global",
+      "rule": "If at least two Models in this Unit can draw Line of Sight to the same Enemy Model, Models in this Unit that target that Enemy gain Medium for that Action."
+    },
+    {
+      "id": "sustained",
+      "name": "Sustained (X)",
+      "category": "weapon",
+      "rule": "When making an Armor Check against this Weapon, the Target must re-roll up to X successful Armor dice, continuing until that many have been re-rolled or all rolls fail."
+    },
+    {
+      "id": "team-leader",
+      "name": "Team Leader",
+      "category": "global",
+      "rule": "When this Model gains a Ready Token, it may instead give that token to another Model in the same Unit that has already made an Action this round. The receiving Model is treated as if it gained the Ready Token normally."
     },
     {
       "id": "stims",
@@ -100,76 +238,12 @@
       "faction": "manticor_borz_group",
       "rule": "Manticor Borz Group Models ignore the first point of Damage suffered from a Blast Weapon."
     },
-{
-  "id": "medium",
-  "name": "Medium",
-  "category": "global",
-  "rule": "Keyword",
-  "definitionStatus": "pending"
-},
-{
-  "id": "seeking",
-  "name": "Seeking",
-  "category": "global",
-  "rule": "Keyword",
-  "definitionStatus": "pending"
-},
-{
-  "id": "powered",
-  "name": "Powered",
-  "category": "global",
-  "rule": "Keyword",
-  "definitionStatus": "pending"
-},
-{
-  "id": "low-tech",
-  "name": "Low Tech",
-  "category": "global",
-  "rule": "Keyword",
-  "definitionStatus": "pending"
-},
-{
-  "id": "drone",
-  "name": "Drone",
-  "category": "global",
-  "rule": "Keyword",
-  "definitionStatus": "pending"
-},
-{
-  "id": "ai",
-  "name": "AI",
-  "category": "global",
-  "rule": "Keyword",
-  "definitionStatus": "pending"
-},
-{
-  "id": "ap",
-  "name": "AP",
-  "category": "global",
-  "rule": "Keyword",
-  "definitionStatus": "pending"
-},
-{
-  "id": "emp",
-  "name": "EMP",
-  "category": "global",
-  "rule": "Keyword",
-  "definitionStatus": "pending"
-},
-{
-  "id": "deployed",
-  "name": "Deployed",
-  "category": "global",
-  "rule": "Keyword",
-  "definitionStatus": "pending"
-},
-{
-  "id": "melee",
-  "name": "Melee",
-  "category": "global",
-  "rule": "Keyword",
-  "definitionStatus": "pending"
-}
-
+    {
+      "id": "one-shot-only",
+      "name": "1 Shot only",
+      "category": "global",
+      "rule": "Keyword",
+      "definitionStatus": "pending"
+    }
   ]
 }
