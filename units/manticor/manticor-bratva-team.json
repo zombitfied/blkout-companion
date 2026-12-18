@@ -18,7 +18,10 @@
   ],
   "specialists": [
     {
-      "name": "Data Spike"
+      "name": "Data Spike",
+      "keywords": [
+        "Data Spike"
+      ]
     },
     {
       "name": "HMG Shield",
