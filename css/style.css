@@ -1094,3 +1094,61 @@ select {
     line-height: 1.55 !important;
     white-space: pre-wrap;
 }
+/* =========================================
+   FEINANPASSUNG KARTEN-MODAL
+========================================= */
+
+/* Kartenüberschrift näher an die Karte */
+.card-modal-header {
+    margin-bottom: 2px !important;
+}
+
+.card-modal-header h2 {
+    margin: 0 !important;
+    padding: 0 48px;
+}
+
+/* Keyword-Bereich näher an die Karte */
+.keyword-section {
+    margin-top: 12px !important;
+}
+
+/* Keyword-Begriffe kleiner und nicht fett */
+.keyword-term {
+    font-size: 14px !important;
+    font-weight: normal !important;
+}
+
+/* Erklärungsbereich kompakter */
+.keyword-explanations {
+    margin-top: 12px !important;
+    padding: 10px !important;
+}
+
+/* Einfache Trennlinie statt doppelter Linie */
+.keyword-explanation {
+    border-bottom: none !important;
+}
+
+.keyword-explanation + .keyword-explanation {
+    margin-top: 10px !important;
+    padding-top: 10px !important;
+    border-top: 1px solid var(--border) !important;
+}
+
+/* Namen der Sonderregeln */
+.keyword-explanation-name {
+    display: inline;
+    margin: 0 !important;
+    font-size: 13px !important;
+    font-weight: normal !important;
+}
+
+/* Regeltexte kleiner und nicht fett */
+.keyword-explanation-text {
+    display: inline;
+    margin: 0 !important;
+    font-size: 13px !important;
+    font-weight: normal !important;
+    line-height: 1.4 !important;
+}
