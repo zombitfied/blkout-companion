@@ -88,8 +88,9 @@ function createCardPreview(path, name, className, maxWidth) {
 
 async function loadKeywordCatalog() {
     const possiblePaths = [
-        "./keywords.json",
-        "../catalog/keywords.json"
+        "../catalog/keywords.json",
+        "./catalog/keywords.json",
+        "./keywords.json"
     ];
 
     for (const path of possiblePaths) {
@@ -104,7 +105,7 @@ async function loadKeywordCatalog() {
                 keywordCatalog = data.keywords;
 
                 console.log(
-                    `${keywordCatalog.length} Keywords geladen.`
+                    `${keywordCatalog.length} Keywords geladen aus ${path}.`
                 );
 
                 return;
@@ -114,9 +115,7 @@ async function loadKeywordCatalog() {
         }
     }
 
-    console.warn(
-        "Kein Keyword-Katalog gefunden. Begriffe werden ohne Erklärungen angezeigt."
-    );
+    console.error("Der Keyword-Katalog konnte nicht geladen werden.");
 }
 
 // =========================================
@@ -143,39 +142,88 @@ function findKeywordDefinition(name) {
 }
 
 // =========================================
-// KEYWORDS AUS DER KARTEN-JSON ERMITTELN
+// ZAHLENPARAMETER AUS KEYWORD LESEN
 // =========================================
 
-// WICHTIG:
-// Es wird ausschließlich das direkte Feld "keywords"
-// dieser Karte ausgewertet.
-// Keine Suche in specialists, abilities, specialRules,
-// unitRules, forceRules oder anderen Unterbereichen.
+function getKeywordParameter(name) {
+    const match = String(name).match(/\(([^()]*)\)\s*$/);
 
-function collectKeywords(card) {
-    if (!Array.isArray(card.keywords)) {
-        return [];
+    return match ? match[1].trim() : null;
+}
+
+function getRuleText(keywordName, ruleText) {
+    const parameter = getKeywordParameter(keywordName);
+
+    if (parameter === null) {
+        return ruleText;
     }
 
+    return ruleText.replace(/\bX\b/g, parameter);
+}
+
+// =========================================
+// KEYWORDS AUS DER JSON ERMITTELN
+// =========================================
+
+// Es werden ausschließlich Werte aus Feldern namens
+// "keywords" gesammelt.
+//
+// Dadurch werden beispielsweise berücksichtigt:
+// - card.keywords
+// - weapons[].keywords
+// - specialists[].keywords
+// - armory[].keywords
+//
+// Ausformulierte Texte wie unitRules, forceRule,
+// battleDrills oder specialist.rule werden NICHT gesammelt.
+
+function collectKeywords(card) {
     const found = new Map();
 
-    card.keywords.forEach(value => {
-        if (typeof value !== "string" || !value.trim()) {
+    function scanObject(value) {
+        if (Array.isArray(value)) {
+            value.forEach(scanObject);
             return;
         }
 
-        const displayName = value.trim();
-        const key = normalizeKeyword(displayName);
-
-        if (!key || found.has(key)) {
+        if (!value || typeof value !== "object") {
             return;
         }
 
-        found.set(key, {
-            name: displayName,
-            definition: findKeywordDefinition(displayName)
+        Object.entries(value).forEach(([key, child]) => {
+            if (key === "keywords" && Array.isArray(child)) {
+                child.forEach(keywordName => {
+                    if (
+                        typeof keywordName !== "string" ||
+                        !keywordName.trim()
+                    ) {
+                        return;
+                    }
+
+                    const displayName = keywordName.trim();
+
+                    // Unterschiedliche Werte wie Blast (1) und
+                    // Blast (2) bleiben getrennt erhalten.
+                    const uniqueKey = displayName
+                        .toLowerCase()
+                        .replace(/\s+/g, " ");
+
+                    if (found.has(uniqueKey)) {
+                        return;
+                    }
+
+                    found.set(uniqueKey, {
+                        name: displayName,
+                        definition: findKeywordDefinition(displayName)
+                    });
+                });
+            } else if (child && typeof child === "object") {
+                scanObject(child);
+            }
         });
-    });
+    }
+
+    scanObject(card);
 
     return Array.from(found.values());
 }
@@ -191,17 +239,26 @@ function renderKeywordSection(modal, card) {
         return;
     }
 
-    const availableDefinitions = keywords.filter(item => {
-        const definition = item.definition;
+    const availableDefinitions = keywords
+        .map(item => {
+            const definition = item.definition;
 
-        return (
-            definition &&
-            typeof definition.rule === "string" &&
-            definition.rule.trim() !== "" &&
-            definition.definitionStatus !== "pending" &&
-            definition.rule.trim().toLowerCase() !== "keyword"
-        );
-    });
+            if (
+                !definition ||
+                typeof definition.rule !== "string" ||
+                !definition.rule.trim() ||
+                definition.definitionStatus === "pending" ||
+                definition.rule.trim().toLowerCase() === "keyword"
+            ) {
+                return null;
+            }
+
+            return {
+                name: item.name,
+                rule: getRuleText(item.name, definition.rule)
+            };
+        })
+        .filter(Boolean);
 
     const keywordSection = createElement(
         "section",
@@ -216,6 +273,13 @@ function renderKeywordSection(modal, card) {
         "div",
         "keyword-list"
     );
+
+    const explanationPanel = createElement(
+        "div",
+        "keyword-explanations"
+    );
+
+    explanationPanel.hidden = true;
 
     keywords.forEach(item => {
         const term = createElement(
@@ -246,13 +310,6 @@ function renderKeywordSection(modal, card) {
     keywordSection.append(keywordList);
     modal.append(keywordSection);
 
-    const explanationPanel = createElement(
-        "div",
-        "keyword-explanations"
-    );
-
-    explanationPanel.hidden = true;
-
     availableDefinitions.forEach(item => {
         const entry = createElement(
             "article",
@@ -262,16 +319,15 @@ function renderKeywordSection(modal, card) {
         const name = createElement(
             "h4",
             "keyword-explanation-name",
-            item.name
+            `${item.name}: `
         );
 
         const text = createElement(
             "p",
             "keyword-explanation-text",
-            item.definition.rule
+            item.rule
         );
 
-        // Name und Erklärung stehen in einer gemeinsamen Zeile.
         name.style.display = "inline";
         name.style.margin = "0 6px 0 0";
 
@@ -347,14 +403,10 @@ function showCardModal(card) {
         "zoom-card-wrapper"
     );
 
-    const imageClass = card.images?.front
-        ? "zoom-card-image"
-        : "zoom-card-image";
-
     const image = createCardImage(
         card.images?.front,
         `${card.name} Vorderseite`,
-        imageClass
+        "zoom-card-image"
     );
 
     imageWrapper.append(image);
@@ -375,7 +427,6 @@ function showCardModal(card) {
         currentSide = nextSide;
 
         image.classList.remove("card-flip-animation");
-
         void image.offsetWidth;
 
         image.src = nextImage;
@@ -413,7 +464,6 @@ function showCardModal(card) {
         startY = null;
     });
 
-    // Ausschließlich Keywords aus card.keywords anzeigen.
     renderKeywordSection(modal, card);
 
     function handleEscape(event) {
@@ -425,7 +475,6 @@ function showCardModal(card) {
 
     document.addEventListener("keydown", handleEscape);
 
-    // Listener beim Schließen des Modals entfernen.
     const observer = new MutationObserver(() => {
         if (!document.body.contains(overlay)) {
             document.removeEventListener("keydown", handleEscape);
