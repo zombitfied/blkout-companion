@@ -357,12 +357,6 @@ select {
     margin: 20px 0 12px;
 }
 
-.force-card-sides,
-.unit-card-images {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-}
 
 .card-side {
     min-width: 0;
@@ -375,17 +369,6 @@ select {
     text-align: center;
 }
 
-.force-card-image,
-.unit-card-image {
-    display: block;
-    width: 100%;
-    height: auto;
-
-    border: 1px solid var(--border);
-    border-radius: 7px;
-
-    cursor: zoom-in;
-}
 
 .unit-card-entry {
     padding: 15px 0;
@@ -418,589 +401,57 @@ select {
     background: var(--bg-input);
 }
 
+
+ 
 /* =========================================
-   KARTEN-ZOOM
+   KARTEN-DETAILANSICHT
 ========================================= */
 
 .card-modal {
+    position: relative;
     width: 100%;
-    max-width: 720px;
-    text-align: left;
-
+    max-width: 680px;
     max-height: calc(100vh - 24px);
     max-height: calc(100dvh - 24px);
-
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
-
-    padding: 24px 20px 22px;
-}
-
-.card-modal h2 {
-    text-align: center;
-    padding: 0 38px;
-    margin: 0 0 18px;
-}
-
-.card-modal-title {
-    min-height: 30px;
-}
-
-/* X-Schaltfläche oben rechts */
-
-.card-modal-close {
-    position: absolute;
-    top: 9px;
-    right: 10px;
-    z-index: 5;
-
-    width: 38px;
-    height: 38px;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    padding: 0;
-
-    border: 1px solid var(--border);
-    border-radius: 50%;
-
-    background: rgba(255, 255, 255, 0.04);
-    color: var(--modal-accent);
-
-    font-size: 29px;
-    line-height: 1;
-    cursor: pointer;
-
-    transition:
-        background 0.2s ease,
-        border-color 0.2s ease,
-        transform 0.15s ease;
-}
-
-.card-modal-close:hover {
-    background: rgba(214, 91, 69, 0.16);
-    border-color: var(--accent);
-}
-
-.card-modal-close:active {
-    transform: scale(0.92);
-}
-
-/* Bereich, in dem die Karte animiert wird */
-
-.card-image-viewport {
-    position: relative;
-    width: 100%;
-    overflow: hidden;
-    margin: 0 auto 12px;
-
-    touch-action: pan-y;
-    user-select: none;
-    -webkit-user-select: none;
-}
-
-/* Großes Kartenbild */
-
-.zoom-card-image {
-    display: block;
-
-    max-width: 100%;
-    max-height: 58vh;
-    max-height: 58dvh;
-
-    width: auto;
-    height: auto;
-
-    margin: 0 auto;
-
-    object-fit: contain;
-    border-radius: 0;
-
-    user-select: none;
-    -webkit-user-drag: none;
-
-    transition: transform 0.22s ease-in-out;
-}
-
-/* Kartenanimation */
-
-.zoom-card-image.slide-out-left {
-    transform: translateX(-115%);
-}
-
-.zoom-card-image.slide-out-right {
-    transform: translateX(115%);
-}
-
-.zoom-card-image.slide-in-left {
-    transition: none;
-    transform: translateX(-115%);
-}
-
-.zoom-card-image.slide-in-right {
-    transition: none;
-    transform: translateX(115%);
-}
-
-/* =========================================
-   REGELTEXTE UNTER DER KARTE
-========================================= */
-
-.card-rules {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-
-    margin-top: 16px;
-    padding-top: 12px;
-
-    border-top: 1px solid var(--border);
-}
-
-.card-rule-entry {
+    padding: 18px 14px;
     text-align: left;
 }
 
-.card-rule-name {
-    margin: 0 0 5px;
-    color: var(--modal-accent);
-    font-size: 16px;
-}
-
-.card-rule-text {
-    margin: 0;
-    color: var(--text-main);
-    font-size: 14px;
-    line-height: 1.55;
-    white-space: pre-wrap;
-}
-
-/* =========================================
-   MODAL-ANIMATIONEN
-========================================= */
-
-@keyframes modalFadeIn {
-    from {
-        opacity: 0;
-    }
-
-    to {
-        opacity: 1;
-    }
-}
-
-@keyframes modalSlideIn {
-    from {
-        opacity: 0;
-        transform: translateY(18px) scale(0.98);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-    }
-}
-
-/* =========================================
-   KLEINE BILDSCHIRME
-========================================= */
-
-@media (max-width: 480px) {
-    main {
-        padding: 14px;
-    }
-
-    header {
-        padding: 16px;
-    }
-
-    .panel {
-        padding: 16px;
-    }
-
-    .modal-overlay {
-        padding: 10px;
-        padding-top: max(10px, env(safe-area-inset-top));
-        padding-bottom: max(10px, env(safe-area-inset-bottom));
-    }
-
-    .game-modal {
-        padding: 20px 16px;
-        border-radius: 14px;
-    }
-
-    .game-modal h2 {
-        font-size: 22px;
-    }
-
-    .card-modal {
-        padding: 22px 14px 18px;
-    }
-
-    .card-modal h2 {
-        margin-bottom: 14px;
-    }
-
-    .zoom-card-image {
-        max-height: 58vh;
-        max-height: 58dvh;
-    }
-
-    .modal-game-code {
-        font-size: 26px;
-        letter-spacing: 3px;
-    }
-}
-
-/* =========================================
-   REDUZIERTE ANIMATIONEN
-========================================= */
-
-@media (prefers-reduced-motion: reduce) {
-    .modal-overlay,
-    .game-modal {
-        animation: none;
-    }
-
-    .btn,
-    .modal-close,
-    .zoom-card-image {
-        transition: none;
-    }
-}
-
-/* =========================================
-   KARTENBILDER - SCHNITTMARKEN AUSBLENDEN
-========================================= */
-
-/* Unit Cards: bisheriger Beschnitt */
-
-.unit-card-image {
-    border: none !important;
-    border-radius: 0 !important;
-    clip-path: inset(5% 7%);
-    transform: scale(1.16, 1.111);
-}
-
-/* Force Cards: etwas weniger Beschnitt */
-
-.force-card-image {
-    border: none !important;
-    border-radius: 0 !important;
-    clip-path: inset(4% 6%);
-    transform: scale(1.13, 1.087);
-}
-
-/* Große Kartenansicht: leichter Beschnitt */
-
-.zoom-card-image {
-    border: none !important;
-    border-radius: 0 !important;
-    clip-path: inset(4% 6%);
-    transform-origin: center;
-}
-
-/* Während der Animation darf der Transform-Effekt
-   nicht durch den normalen Bildzuschnitt überschrieben werden. */
-
-.zoom-card-image.slide-out-left {
-    transform: translateX(-115%);
-}
-
-.zoom-card-image.slide-out-right {
-    transform: translateX(115%);
-}
-
-.zoom-card-image.slide-in-left {
-    transform: translateX(-115%);
-}
-
-.zoom-card-image.slide-in-right {
-    transform: translateX(115%);
-}
-
-/* =========================================
-   BLKOUT COMPANION - KARTEN-MODAL UPDATE
-========================================= */
-
-/* Force Cards: weniger Beschnitt links und rechts.
-   Vorher: 7 %, jetzt: 5 %. */
-.force-card-image {
-    clip-path: inset(5% 5%);
-    transform: scale(1.105, 1.111);
-}
-
-/* Kartenmodal: mehr Platz für die Karten */
-.card-modal {
-    position: relative;
-    max-width: 680px;
-    padding: 22px 18px;
-}
-
-/* Überschrift und X-Button */
 .card-modal-header {
     position: relative;
-    min-height: 48px;
+    min-height: 44px;
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-bottom: 14px;
-    padding-right: 42px;
+    margin-bottom: 2px;
 }
 
 .card-modal-header h2 {
     width: 100%;
-    margin: 0;
-    text-align: center;
-}
-
-.card-modal-x {
-    position: absolute;
-    top: 50%;
-    right: 0;
-    transform: translateY(-50%);
-
-    width: 46px;
-    height: 46px;
-    padding: 0;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    border: 1px solid var(--border);
-    border-radius: 50%;
-
-    background: var(--bg-input);
-    color: var(--modal-accent);
-
-    font-size: 32px;
-    line-height: 1;
-    cursor: pointer;
-
-    transition:
-        background 0.2s ease,
-        border-color 0.2s ease;
-}
-
-.card-modal-x:hover {
-    background: rgba(214, 91, 69, 0.15);
-    border-color: var(--accent);
-}
-
-/* Kartenbild im Modal */
-.card-image-area {
-    width: 100%;
-    overflow: hidden;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    margin: 0 auto 12px;
-}
-
-.zoom-card-image {
-    display: block;
-    max-width: 100%;
-    max-height: 65vh;
-    max-height: 65dvh;
-
-    width: auto;
-    height: auto;
-    margin: 0 auto;
-
-    object-fit: contain;
-    border-radius: 0;
-
-    touch-action: pan-y;
-    user-select: none;
-    -webkit-user-drag: none;
-
-    transition: transform 0.16s ease, opacity 0.16s ease;
-}
-
-/* Swipe-Animation */
-.zoom-card-image.card-slide-out-left {
-    transform: translateX(-110%);
-    opacity: 0;
-}
-
-.zoom-card-image.card-slide-out-right {
-    transform: translateX(110%);
-    opacity: 0;
-}
-
-.zoom-card-image.card-slide-in-left {
-    transform: translateX(-35%);
-    opacity: 0;
-}
-
-.zoom-card-image.card-slide-in-right {
-    transform: translateX(35%);
-    opacity: 0;
-}
-
-/* Keyword-Bereich */
-.keyword-area {
-    margin-top: 18px;
-    text-align: left;
-}
-
-.keyword-heading {
-    margin: 0 0 10px;
-    font-size: 18px;
-    color: var(--text-main);
-}
-
-.keyword-buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-.keyword-button {
-    padding: 8px 12px;
-
-    border: 1px solid var(--accent);
-    border-radius: 6px;
-
-    background: var(--bg-input);
-    color: var(--modal-accent);
-
-    font-size: 13px;
-    font-weight: bold;
-    cursor: pointer;
-
-    transition:
-        background 0.2s ease,
-        color 0.2s ease;
-}
-
-.keyword-button.active,
-.keyword-button:hover {
-    background: var(--accent);
-    color: white;
-}
-
-/* Alle Keyword-Erklärungen gemeinsam */
-.keyword-explanations {
-    margin-top: 14px;
-    padding: 14px;
-
-    border: 1px solid var(--border);
-    border-radius: 8px;
-
-    background: rgba(0, 0, 0, 0.16);
-}
-
-.keyword-explanations[hidden] {
-    display: none !important;
-}
-
-.keyword-explanation {
-    padding: 10px 0;
-    border-bottom: 1px solid var(--border);
-}
-
-.keyword-explanation:first-child {
-    padding-top: 0;
-}
-
-.keyword-explanation:last-child {
-    padding-bottom: 0;
-    border-bottom: none;
-}
-
-.keyword-explanation h4 {
-    margin: 0 0 6px;
-    color: var(--modal-accent);
-    font-size: 15px;
-}
-
-.keyword-explanation p {
-    margin: 0;
-    color: var(--text-main);
-    font-size: 14px;
-    line-height: 1.5;
-}
-
-/* Kleine Bildschirme */
-@media (max-width: 480px) {
-    .card-modal {
-        padding: 18px 14px;
-    }
-
-    .card-modal-header {
-        min-height: 44px;
-        margin-bottom: 12px;
-    }
-
-    .card-modal-x {
-        width: 40px;
-        height: 40px;
-        font-size: 28px;
-    }
-
-    .zoom-card-image {
-        max-height: 65vh;
-        max-height: 65dvh;
-    }
-}
-
-/* Animationen bei reduzierter Bewegung deaktivieren */
-@media (prefers-reduced-motion: reduce) {
-    .zoom-card-image,
-    .card-modal-x,
-    .keyword-button {
-        transition: none;
-    }
-}
-
-/* =========================================
-   DETAILANSICHT - FORCE CARD
-========================================= */
-
-.force-card-zoom-image {
-    clip-path: inset(5% 3%);
-    transform: scale(1.06, 1.111);
-}
-
-/* =========================================
-   KEYWORD-ANZEIGE
-========================================= */
-
-.card-modal-header {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: 22px;
-}
-
-.card-modal-header h2 {
     margin: 0;
     padding: 0 48px;
+    color: var(--text-main);
+    font-size: 24px;
+    font-weight: bold;
     text-align: center;
 }
 
 .modal-x-close {
     position: absolute;
-    right: 0;
     top: 50%;
+    right: 0;
     transform: translateY(-50%);
-
-    width: 48px;
-    height: 48px;
-
+    width: 40px;
+    height: 40px;
+    padding: 0;
     border: 1px solid var(--border);
     border-radius: 50%;
-
     background: var(--bg-input);
     color: var(--modal-accent);
-
-    font-size: 32px;
+    font-size: 28px;
     line-height: 1;
     cursor: pointer;
 }
@@ -1014,12 +465,32 @@ select {
     width: 100%;
     display: flex;
     justify-content: center;
+    overflow: hidden;
+    touch-action: pan-y;
 }
 
 .zoom-card-image {
+    display: block;
+    max-width: 100%;
+    max-height: 65vh;
+    max-height: 65dvh;
+    width: auto;
+    height: auto;
+    margin: 0 auto;
+    object-fit: contain;
+    border: none !important;
+    border-radius: 0 !important;
+    clip-path: inset(4% 6%);
+    transform-origin: center;
     touch-action: pan-y;
     user-select: none;
+    -webkit-user-select: none;
     -webkit-user-drag: none;
+}
+
+.force-card-zoom-image {
+    clip-path: inset(5% 3%);
+    transform: scale(1.06, 1.111);
 }
 
 .card-flip-animation {
@@ -1027,36 +498,35 @@ select {
 }
 
 @keyframes cardFlip {
-    from {
-        opacity: 0.5;
-        transform: scaleX(0.94);
-    }
-
-    to {
-        opacity: 1;
-        transform: scaleX(1);
-    }
+    from { opacity: 0.5; transform: scaleX(0.94); }
+    to { opacity: 1; transform: scaleX(1); }
 }
 
+/* =========================================
+   KEYWORDS UND REGELERKLÄRUNGEN
+========================================= */
+
 .keyword-section {
-    margin-top: 24px;
+    margin-top: 12px;
+    text-align: left;
 }
 
 .keyword-heading {
-    margin: 0 0 14px;
-    font-size: 20px;
+    margin: 0 0 10px;
+    color: var(--text-main);
+    font-size: 18px;
 }
 
 .keyword-list {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px 16px;
+    gap: 8px 14px;
 }
 
 .keyword-term {
     color: var(--modal-accent);
-    font-size: 17px;
-    font-weight: bold;
+    font-size: 14px;
+    font-weight: normal;
     cursor: pointer;
 }
 
@@ -1066,98 +536,53 @@ select {
 }
 
 .keyword-explanations {
-    margin-top: 18px;
-    padding: 16px;
-
+    margin-top: 12px;
+    padding: 10px;
     border: 1px solid var(--border);
     border-radius: 10px;
-
     background: rgba(0, 0, 0, 0.12);
 }
 
+.keyword-explanations[hidden] {
+    display: none !important;
+}
+
+.keyword-explanation {
+    padding: 0;
+    border: 0;
+    text-align: left;
+}
+
 .keyword-explanation + .keyword-explanation {
-    margin-top: 16px;
-    padding-top: 16px;
+    margin-top: 10px;
+    padding-top: 10px;
     border-top: 1px solid var(--border);
 }
 
 .keyword-explanation-name {
-    margin: 0 0 8px;
+    display: inline;
+    margin: 0;
     color: var(--modal-accent);
-    font-size: 17px;
+    font-size: 13px;
+    font-weight: normal;
 }
 
 .keyword-explanation-text {
-    margin: 0 !important;
-    color: var(--text-main) !important;
-    font-size: 16px !important;
-    line-height: 1.55 !important;
+    display: inline;
+    margin: 0;
+    color: var(--text-main);
+    font-size: 13px;
+    font-weight: normal;
+    line-height: 1.4;
     white-space: pre-wrap;
-}
-/* =========================================
-   FEINANPASSUNG KARTEN-MODAL
-========================================= */
-
-/* Kartenüberschrift näher an die Karte */
-.card-modal-header {
-    margin-bottom: 2px !important;
-}
-
-.card-modal-header h2 {
-    margin: 0 !important;
-    padding: 0 48px;
-}
-
-/* Keyword-Bereich näher an die Karte */
-.keyword-section {
-    margin-top: 12px !important;
-}
-
-/* Keyword-Begriffe kleiner und nicht fett */
-.keyword-term {
-    font-size: 14px !important;
-    font-weight: normal !important;
-}
-
-/* Erklärungsbereich kompakter */
-.keyword-explanations {
-    margin-top: 12px !important;
-    padding: 10px !important;
-}
-
-/* Einfache Trennlinie statt doppelter Linie */
-.keyword-explanation {
-    border-bottom: none !important;
-}
-
-.keyword-explanation + .keyword-explanation {
-    margin-top: 10px !important;
-    padding-top: 10px !important;
-    border-top: 1px solid var(--border) !important;
-}
-
-/* Namen der Sonderregeln */
-.keyword-explanation-name {
-    display: inline;
-    margin: 0 !important;
-    font-size: 13px !important;
-    font-weight: normal !important;
-}
-
-/* Regeltexte kleiner und nicht fett */
-.keyword-explanation-text {
-    display: inline;
-    margin: 0 !important;
-    font-size: 13px !important;
-    font-weight: normal !important;
-    line-height: 1.4 !important;
 }
 
 /* =========================================
    KARTENÜBERSICHT - NUR VORDERSEITEN
 ========================================= */
 
-.force-card-sides {
+.force-card-sides,
+.unit-card-images {
     display: flex;
     justify-content: center;
 }
@@ -1167,31 +592,82 @@ select {
     max-width: 460px;
 }
 
-.force-card-image {
-    width: 100%;
-    height: auto;
-}
-
-.unit-card-images {
-    display: flex;
-    justify-content: center;
-}
-
 .unit-card-images .card-side {
     width: 100%;
     max-width: 360px;
 }
 
+.force-card-image,
 .unit-card-image {
-    width: 100%;
-    height: auto;
-}
-/* Force Card in der Übersicht größer darstellen */
-
-#forceCardDisplay > .force-card-image {
     display: block;
     width: 100%;
-    max-width: 100%;
     height: auto;
-    margin: 0 auto;
+    border: none !important;
+    border-radius: 0 !important;
+}
+
+.unit-card-image {
+    clip-path: inset(5% 7%);
+    transform: scale(1.16, 1.111);
+}
+
+.force-card-image {
+    clip-path: inset(5% 5%);
+    transform: scale(1.105, 1.111);
+}
+
+/* =========================================
+   ANIMATIONEN
+========================================= */
+
+@keyframes modalFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes modalSlideIn {
+    from { opacity: 0; transform: translateY(18px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 480px) {
+    main { padding: 14px; }
+    header { padding: 16px; }
+    .panel { padding: 16px; }
+
+    .modal-overlay {
+        padding: 10px;
+        padding-top: max(10px, env(safe-area-inset-top));
+        padding-bottom: max(10px, env(safe-area-inset-bottom));
+    }
+
+    .game-modal {
+        padding: 20px 16px;
+        border-radius: 14px;
+    }
+
+    .game-modal h2 { font-size: 22px; }
+    .card-modal { padding: 18px 14px; }
+    .card-modal-header { min-height: 44px; }
+    .zoom-card-image {
+        max-height: 65vh;
+        max-height: 65dvh;
+    }
+    .modal-game-code {
+        font-size: 26px;
+        letter-spacing: 3px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .modal-overlay,
+    .game-modal,
+    .btn,
+    .modal-close,
+    .zoom-card-image,
+    .modal-x-close,
+    .keyword-term {
+        animation: none;
+        transition: none;
+    }
 }
