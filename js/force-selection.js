@@ -22,6 +22,7 @@ function createElement(tag, className = "", text = "") {
     const element = document.createElement(tag);
 
     if (className) element.className = className;
+
     if (text !== undefined && text !== null) {
         element.textContent = text;
     }
@@ -47,6 +48,41 @@ function createCardImage(path, alt, className = "") {
 }
 
 // =========================================
+// KARTENVORSCHAU MIT HINWEIS
+// =========================================
+
+function createCardPreview(path, name, className, maxWidth) {
+    const wrapper = createElement("div", "card-preview");
+    wrapper.style.width = "100%";
+    wrapper.style.maxWidth = `${maxWidth}px`;
+
+    const image = createCardImage(
+        path,
+        `${name} Vorderseite`,
+        className
+    );
+
+    image.style.width = "100%";
+    image.style.cursor = "zoom-in";
+
+    const hint = createElement(
+        "p",
+        "card-image-hint",
+        "Click picture for details"
+    );
+
+    hint.style.margin = "5px 0 0";
+    hint.style.fontSize = "11px";
+    hint.style.lineHeight = "1.3";
+    hint.style.color = "var(--text-muted)";
+    hint.style.textAlign = "center";
+
+    wrapper.append(image, hint);
+
+    return { wrapper, image };
+}
+
+// =========================================
 // KEYWORD-KATALOG LADEN
 // =========================================
 
@@ -66,9 +102,11 @@ async function loadKeywordCatalog() {
 
             if (Array.isArray(data.keywords)) {
                 keywordCatalog = data.keywords;
+
                 console.log(
                     `${keywordCatalog.length} Keywords geladen.`
                 );
+
                 return;
             }
         } catch (error) {
@@ -165,10 +203,35 @@ function collectSpecialRules(card) {
     const rules = [];
     const seen = new Set();
 
+    // specialRules wird hier absichtlich nicht ausgewertet.
+    // Diese Einträge enthalten teilweise Regeltexte, die bereits
+    // auf der Kartenrückseite stehen und sonst doppelt erscheinen.
+
+    [
+        "unitRules",
+        "forceRules"
+    ].forEach(property => {
+        const entries = card[property];
+
+        if (!Array.isArray(entries)) return;
+
+        entries.forEach((entry, index) => {
+            if (typeof entry === "string") {
+                addRule(`Sonderregel ${index + 1}`, entry);
+            } else if (entry && typeof entry === "object") {
+                addRule(
+                    entry.name || `Sonderregel ${index + 1}`,
+                    entry.text || entry.rule || ""
+                );
+            }
+        });
+    });
+
     function addRule(name, text) {
         if (!text) return;
 
         const cleanText = String(text).trim();
+
         if (!cleanText) return;
 
         const key = cleanText.toLowerCase();
@@ -182,27 +245,6 @@ function collectSpecialRules(card) {
             text: cleanText
         });
     }
-
-    [
-        "specialRules",
-        "unitRules",
-        "forceRules"
-    ].forEach(property => {
-        const entries = card[property];
-
-        if (!Array.isArray(entries)) return;
-
-        entries.forEach((entry, index) => {
-            if (typeof entry === "string") {
-                addRule(`Regel ${index + 1}`, entry);
-            } else if (entry && typeof entry === "object") {
-                addRule(
-                    entry.name || `Regel ${index + 1}`,
-                    entry.text || entry.rule || ""
-                );
-            }
-        });
-    });
 
     return rules;
 }
@@ -288,19 +330,26 @@ function renderKeywordSection(modal, card) {
             "keyword-explanation"
         );
 
-        entry.append(
-            createElement(
-                "h4",
-                "keyword-explanation-name",
-                item.name
-            ),
-            createElement(
-                "p",
-                "keyword-explanation-text",
-                item.definition.rule
-            )
+        const name = createElement(
+            "h4",
+            "keyword-explanation-name",
+            item.name
         );
 
+        const text = createElement(
+            "p",
+            "keyword-explanation-text",
+            item.definition.rule
+        );
+
+        // Name und Erklärung stehen in einer gemeinsamen Zeile.
+        // Der Abstand verhindert, dass die Wörter zusammenkleben.
+        name.style.display = "inline";
+        name.style.margin = "0 6px 0 0";
+
+        text.style.display = "inline";
+
+        entry.append(name, text);
         explanationPanel.append(entry);
     });
 
@@ -310,19 +359,24 @@ function renderKeywordSection(modal, card) {
             "keyword-explanation"
         );
 
-        entry.append(
-            createElement(
-                "h4",
-                "keyword-explanation-name",
-                rule.name
-            ),
-            createElement(
-                "p",
-                "keyword-explanation-text",
-                rule.text
-            )
+        const name = createElement(
+            "h4",
+            "keyword-explanation-name",
+            rule.name
         );
 
+        const text = createElement(
+            "p",
+            "keyword-explanation-text",
+            rule.text
+        );
+
+        name.style.display = "inline";
+        name.style.margin = "0 6px 0 0";
+
+        text.style.display = "inline";
+
+        entry.append(name, text);
         explanationPanel.append(entry);
     });
 
@@ -483,19 +537,18 @@ function renderForceCard(force) {
         createElement("h3", "card-section-heading", "Force Card")
     );
 
-    // In der Übersicht nur die Vorderseite anzeigen.
-    // Die Karte kann dadurch die gesamte verfügbare Breite nutzen.
-    const image = createCardImage(
+    const preview = createCardPreview(
         force.images?.front,
-        `${force.name} Vorderseite`,
-        "force-card-image"
+        force.name,
+        "force-card-image",
+        420
     );
 
-    image.addEventListener("click", () => {
+    preview.image.addEventListener("click", () => {
         showCardModal(force, true);
     });
 
-    forceCardDisplay.append(image);
+    forceCardDisplay.append(preview.wrapper);
 }
 
 // =========================================
@@ -514,29 +567,15 @@ function renderUnitCards() {
             createElement("h3", "unit-card-title", unit.name)
         );
 
-        const images = createElement("div", "unit-card-images");
+        const preview = createCardPreview(
+            unit.images?.front,
+            unit.name,
+            "unit-card-image",
+            300
+        );
 
-        ["front", "back"].forEach(side => {
-            const wrapper = createElement("div", "card-side");
-
-            const label = createElement(
-                "p",
-                "card-side-label",
-                side === "front" ? "Vorderseite" : "Rückseite"
-            );
-
-            const image = createCardImage(
-                unit.images?.[side],
-                `${unit.name} ${label.textContent}`,
-                "unit-card-image"
-            );
-
-            image.addEventListener("click", () => {
-                showCardModal(unit, false);
-            });
-
-            wrapper.append(label, image);
-            images.append(wrapper);
+        preview.image.addEventListener("click", () => {
+            showCardModal(unit, false);
         });
 
         const selection = createElement("label", "unit-selection");
@@ -570,7 +609,7 @@ function renderUnitCards() {
             createElement("span", "", "Für Partie auswählen")
         );
 
-        card.append(images, selection);
+        card.append(preview.wrapper, selection);
         unitCardsDisplay.append(card);
     });
 }
