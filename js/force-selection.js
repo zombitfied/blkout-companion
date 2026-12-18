@@ -22,10 +22,7 @@ function createElement(tag, className = "", text = "") {
     const element = document.createElement(tag);
 
     if (className) element.className = className;
-
-    if (text !== undefined && text !== null) {
-        element.textContent = text;
-    }
+    if (text !== undefined && text !== null) element.textContent = text;
 
     return element;
 }
@@ -48,7 +45,7 @@ function createCardImage(path, alt, className = "") {
 }
 
 // =========================================
-// KARTENVORSCHAU MIT HINWEIS
+// KARTENVORSCHAU
 // =========================================
 
 function createCardPreview(path, name, className, maxWidth) {
@@ -56,21 +53,11 @@ function createCardPreview(path, name, className, maxWidth) {
     wrapper.style.width = "100%";
     wrapper.style.maxWidth = `${maxWidth}px`;
 
-    const image = createCardImage(
-        path,
-        `${name} Vorderseite`,
-        className
-    );
-
+    const image = createCardImage(path, `${name} Vorderseite`, className);
     image.style.width = "100%";
     image.style.cursor = "zoom-in";
 
-    const hint = createElement(
-        "p",
-        "card-image-hint",
-        "Click picture for details"
-    );
-
+    const hint = createElement("p", "card-image-hint", "Click picture for details");
     hint.style.margin = "5px 0 0";
     hint.style.fontSize = "11px";
     hint.style.lineHeight = "1.3";
@@ -78,7 +65,6 @@ function createCardPreview(path, name, className, maxWidth) {
     hint.style.textAlign = "center";
 
     wrapper.append(image, hint);
-
     return { wrapper, image };
 }
 
@@ -87,39 +73,31 @@ function createCardPreview(path, name, className, maxWidth) {
 // =========================================
 
 async function loadKeywordCatalog() {
-    const possiblePaths = [
-        "../catalog/keywords.json",
-        "./catalog/keywords.json",
-        "./keywords.json"
-    ];
+    const path = "./catalog/keywords.json";
 
-    for (const path of possiblePaths) {
-        try {
-            const response = await fetch(path);
+    try {
+        const response = await fetch(path);
 
-            if (!response.ok) continue;
-
-            const data = await response.json();
-
-            if (Array.isArray(data.keywords)) {
-                keywordCatalog = data.keywords;
-
-                console.log(
-                    `${keywordCatalog.length} Keywords geladen aus ${path}.`
-                );
-
-                return;
-            }
-        } catch (error) {
-            console.warn(`Keyword-Datei nicht gefunden: ${path}`);
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
         }
-    }
 
-    console.error("Der Keyword-Katalog konnte nicht geladen werden.");
+        const data = await response.json();
+
+        if (!Array.isArray(data.keywords)) {
+            throw new Error("In keywords.json fehlt das Array 'keywords'.");
+        }
+
+        keywordCatalog = data.keywords;
+        console.log(`${keywordCatalog.length} Keywords geladen.`);
+    } catch (error) {
+        console.warn(`Keyword-Katalog konnte nicht geladen werden: ${error.message}`);
+        keywordCatalog = [];
+    }
 }
 
 // =========================================
-// KEYWORD-NAMEN NORMALISIEREN
+// KEYWORDS NORMALISIEREN
 // =========================================
 
 function normalizeKeyword(value) {
@@ -130,171 +108,132 @@ function normalizeKeyword(value) {
         .replace(/\s+/g, " ");
 }
 
+function formatKeywordName(value) {
+    return String(value)
+        .trim()
+        .replace(/\s*\([^)]*\)\s*$/, " (X)");
+}
+
 function findKeywordDefinition(name) {
     const normalizedName = normalizeKeyword(name);
 
-    return keywordCatalog.find(keyword => {
-        return (
-            normalizeKeyword(keyword.name) === normalizedName ||
-            normalizeKeyword(keyword.id) === normalizedName
-        );
-    }) || null;
+    return keywordCatalog.find(keyword =>
+        normalizeKeyword(keyword.name) === normalizedName ||
+        normalizeKeyword(keyword.id) === normalizedName
+    ) || null;
 }
 
 // =========================================
-// ZAHLENPARAMETER AUS KEYWORD LESEN
+// KEYWORDS EINER FORCE CARD ERMITTELN
 // =========================================
 
-function getKeywordParameter(name) {
-    const match = String(name).match(/\(([^()]*)\)\s*$/);
-
-    return match ? match[1].trim() : null;
-}
-
-function getRuleText(keywordName, ruleText) {
-    const parameter = getKeywordParameter(keywordName);
-
-    if (parameter === null) {
-        return ruleText;
-    }
-
-    return ruleText.replace(/\bX\b/g, parameter);
-}
-
-// =========================================
-// KEYWORDS AUS DER JSON ERMITTELN
-// =========================================
-
-// Es werden ausschließlich Werte aus Feldern namens
-// "keywords" gesammelt.
-//
-// Dadurch werden beispielsweise berücksichtigt:
-// - card.keywords
-// - weapons[].keywords
-// - specialists[].keywords
-// - armory[].keywords
-//
-// Ausformulierte Texte wie unitRules, forceRule,
-// battleDrills oder specialist.rule werden NICHT gesammelt.
-
-function collectKeywords(card) {
+// Ausschließlich Keywords aus armory lesen.
+// Keine Unit Cards, Battle Drills oder andere Bereiche.
+function collectForceKeywords(force) {
     const found = new Map();
 
-    function scanObject(value) {
-        if (Array.isArray(value)) {
-            value.forEach(scanObject);
-            return;
-        }
+    if (!Array.isArray(force.armory)) {
+        return [];
+    }
 
-        if (!value || typeof value !== "object") {
+    force.armory.forEach(weapon => {
+        if (!Array.isArray(weapon.keywords)) return;
+
+        weapon.keywords.forEach(value => {
+            addKeyword(found, value);
+        });
+    });
+
+    return Array.from(found.values());
+}
+
+// =========================================
+// KEYWORDS EINER UNIT CARD ERMITTELN
+// =========================================
+
+// Unit Cards können Keywords tief in weapons,
+// specialists usw. enthalten. Deshalb rekursiv suchen.
+function collectUnitKeywords(card) {
+    const found = new Map();
+
+    function scan(value) {
+        if (!value || typeof value !== "object") return;
+
+        if (Array.isArray(value)) {
+            value.forEach(scan);
             return;
         }
 
         Object.entries(value).forEach(([key, child]) => {
-            if (key === "keywords" && Array.isArray(child)) {
-                child.forEach(keywordName => {
-                    if (
-                        typeof keywordName !== "string" ||
-                        !keywordName.trim()
-                    ) {
-                        return;
+            if (
+                (key === "keywords" || key === "abilities") &&
+                Array.isArray(child)
+            ) {
+                child.forEach(item => {
+                    if (typeof item === "string") {
+                        addKeyword(found, item);
+                    } else {
+                        scan(item);
                     }
-
-                    const displayName = keywordName.trim();
-
-                    // Unterschiedliche Werte wie Blast (1) und
-                    // Blast (2) bleiben getrennt erhalten.
-                    const uniqueKey = displayName
-                        .toLowerCase()
-                        .replace(/\s+/g, " ");
-
-                    if (found.has(uniqueKey)) {
-                        return;
-                    }
-
-                    found.set(uniqueKey, {
-                        name: displayName,
-                        definition: findKeywordDefinition(displayName)
-                    });
                 });
             } else if (child && typeof child === "object") {
-                scanObject(child);
+                scan(child);
             }
         });
     }
 
-    scanObject(card);
-
+    scan(card);
     return Array.from(found.values());
+}
+
+function addKeyword(found, value) {
+    if (typeof value !== "string" || !value.trim()) return;
+
+    const originalName = value.trim();
+    const key = normalizeKeyword(originalName);
+
+    if (!key || found.has(key)) return;
+
+    found.set(key, {
+        name: formatKeywordName(originalName),
+        definition: findKeywordDefinition(originalName)
+    });
 }
 
 // =========================================
 // KEYWORD-ANZEIGE
 // =========================================
 
-function renderKeywordSection(modal, card) {
-    const keywords = collectKeywords(card);
+function renderKeywordSection(modal, card, isForceCard = false) {
+    const keywords = isForceCard
+        ? collectForceKeywords(card)
+        : collectUnitKeywords(card);
 
-    if (keywords.length === 0) {
-        return;
-    }
+    if (keywords.length === 0) return;
 
-    const availableDefinitions = keywords
-        .map(item => {
-            const definition = item.definition;
+    const availableDefinitions = keywords.filter(item => {
+        const definition = item.definition;
 
-            if (
-                !definition ||
-                typeof definition.rule !== "string" ||
-                !definition.rule.trim() ||
-                definition.definitionStatus === "pending" ||
-                definition.rule.trim().toLowerCase() === "keyword"
-            ) {
-                return null;
-            }
+        return (
+            definition &&
+            typeof definition.rule === "string" &&
+            definition.rule.trim() !== "" &&
+            definition.definitionStatus !== "pending" &&
+            definition.rule.trim().toLowerCase() !== "keyword"
+        );
+    });
 
-            return {
-                name: item.name,
-                rule: getRuleText(item.name, definition.rule)
-            };
-        })
-        .filter(Boolean);
+    const keywordSection = createElement("section", "keyword-section");
+    keywordSection.append(createElement("h3", "keyword-heading", "Keywords"));
 
-    const keywordSection = createElement(
-        "section",
-        "keyword-section"
-    );
-
-    keywordSection.append(
-        createElement("h3", "keyword-heading", "Keywords")
-    );
-
-    const keywordList = createElement(
-        "div",
-        "keyword-list"
-    );
-
-    const explanationPanel = createElement(
-        "div",
-        "keyword-explanations"
-    );
-
-    explanationPanel.hidden = true;
+    const keywordList = createElement("div", "keyword-list");
 
     keywords.forEach(item => {
-        const term = createElement(
-            "span",
-            "keyword-term",
-            item.name
-        );
+        const term = createElement("span", "keyword-term", item.name);
 
         term.tabIndex = 0;
         term.setAttribute("role", "button");
-        term.setAttribute(
-            "aria-label",
-            `Erklärungen anzeigen: ${item.name}`
-        );
-
+        term.setAttribute("aria-label", `Erklärungen anzeigen: ${item.name}`);
         term.addEventListener("click", toggleExplanations);
 
         term.addEventListener("keydown", event => {
@@ -310,27 +249,16 @@ function renderKeywordSection(modal, card) {
     keywordSection.append(keywordList);
     modal.append(keywordSection);
 
+    const explanationPanel = createElement("div", "keyword-explanations");
+    explanationPanel.hidden = true;
+
     availableDefinitions.forEach(item => {
-        const entry = createElement(
-            "article",
-            "keyword-explanation"
-        );
-
-        const name = createElement(
-            "h4",
-            "keyword-explanation-name",
-            `${item.name}: `
-        );
-
-        const text = createElement(
-            "p",
-            "keyword-explanation-text",
-            item.rule
-        );
+        const entry = createElement("article", "keyword-explanation");
+        const name = createElement("h4", "keyword-explanation-name", item.name);
+        const text = createElement("p", "keyword-explanation-text", item.definition.rule);
 
         name.style.display = "inline";
         name.style.margin = "0 6px 0 0";
-
         text.style.display = "inline";
 
         entry.append(name, text);
@@ -342,10 +270,7 @@ function renderKeywordSection(modal, card) {
     }
 
     function toggleExplanations() {
-        if (explanationPanel.children.length === 0) {
-            return;
-        }
-
+        if (explanationPanel.children.length === 0) return;
         explanationPanel.hidden = !explanationPanel.hidden;
     }
 }
@@ -359,21 +284,12 @@ function createCardModal(title) {
 
     const overlay = createElement("div", "modal-overlay");
     const modal = createElement("div", "game-modal card-modal");
-
     const heading = createElement("h2", "", title);
 
-    const closeButton = createElement(
-        "button",
-        "modal-x-close",
-        "×"
-    );
-
+    const closeButton = createElement("button", "modal-x-close", "×");
     closeButton.type = "button";
     closeButton.setAttribute("aria-label", "Schließen");
-
-    closeButton.addEventListener("click", () => {
-        overlay.remove();
-    });
+    closeButton.addEventListener("click", () => overlay.remove());
 
     const header = createElement("div", "card-modal-header");
     header.append(heading, closeButton);
@@ -383,9 +299,7 @@ function createCardModal(title) {
     document.body.append(overlay);
 
     overlay.addEventListener("click", event => {
-        if (event.target === overlay) {
-            overlay.remove();
-        }
+        if (event.target === overlay) overlay.remove();
     });
 
     return { overlay, modal };
@@ -395,18 +309,18 @@ function createCardModal(title) {
 // KARTENDETAILANSICHT
 // =========================================
 
-function showCardModal(card) {
+function showCardModal(card, isForceCard = false) {
     const { overlay, modal } = createCardModal(card.name);
+    const imageWrapper = createElement("div", "zoom-card-wrapper");
 
-    const imageWrapper = createElement(
-        "div",
-        "zoom-card-wrapper"
-    );
+    const imageClass = isForceCard
+        ? "zoom-card-image force-card-zoom-image"
+        : "zoom-card-image";
 
     const image = createCardImage(
         card.images?.front,
         `${card.name} Vorderseite`,
-        "zoom-card-image"
+        imageClass
     );
 
     imageWrapper.append(image);
@@ -417,23 +331,17 @@ function showCardModal(card) {
     let startY = null;
 
     function changeSide() {
-        const nextSide =
-            currentSide === "front" ? "back" : "front";
-
+        const nextSide = currentSide === "front" ? "back" : "front";
         const nextImage = card.images?.[nextSide];
 
         if (!nextImage) return;
 
         currentSide = nextSide;
-
         image.classList.remove("card-flip-animation");
         void image.offsetWidth;
 
         image.src = nextImage;
-        image.alt = `${card.name} ${
-            currentSide === "front" ? "Vorderseite" : "Rückseite"
-        }`;
-
+        image.alt = `${card.name} ${currentSide === "front" ? "Vorderseite" : "Rückseite"}`;
         image.classList.add("card-flip-animation");
     }
 
@@ -448,10 +356,7 @@ function showCardModal(card) {
         const deltaX = event.clientX - startX;
         const deltaY = event.clientY - startY;
 
-        if (
-            Math.abs(deltaX) > 45 &&
-            Math.abs(deltaX) > Math.abs(deltaY) * 1.2
-        ) {
+        if (Math.abs(deltaX) > 45 && Math.abs(deltaX) > Math.abs(deltaY) * 1.2) {
             changeSide();
         }
 
@@ -464,7 +369,7 @@ function showCardModal(card) {
         startY = null;
     });
 
-    renderKeywordSection(modal, card);
+    renderKeywordSection(modal, card, isForceCard);
 
     function handleEscape(event) {
         if (event.key === "Escape") {
@@ -482,10 +387,7 @@ function showCardModal(card) {
         }
     });
 
-    observer.observe(document.body, {
-        childList: true,
-        subtree: true
-    });
+    observer.observe(document.body, { childList: true, subtree: true });
 }
 
 // =========================================
@@ -494,10 +396,7 @@ function showCardModal(card) {
 
 function renderForceCard(force) {
     forceCardDisplay.replaceChildren();
-
-    forceCardDisplay.append(
-        createElement("h3", "card-section-heading", "Force Card")
-    );
+    forceCardDisplay.append(createElement("h3", "card-section-heading", "Force Card"));
 
     const preview = createCardPreview(
         force.images?.front,
@@ -506,10 +405,7 @@ function renderForceCard(force) {
         420
     );
 
-    preview.image.addEventListener("click", () => {
-        showCardModal(force);
-    });
-
+    preview.image.addEventListener("click", () => showCardModal(force, true));
     forceCardDisplay.append(preview.wrapper);
 }
 
@@ -519,15 +415,11 @@ function renderForceCard(force) {
 
 function renderUnitCards() {
     unitCardsDisplay.replaceChildren();
-
     if (!selectedForce) return;
 
     selectedForce.units.forEach(unit => {
         const card = createElement("article", "unit-card-entry");
-
-        card.append(
-            createElement("h3", "unit-card-title", unit.name)
-        );
+        card.append(createElement("h3", "unit-card-title", unit.name));
 
         const preview = createCardPreview(
             unit.images?.front,
@@ -536,9 +428,7 @@ function renderUnitCards() {
             300
         );
 
-        preview.image.addEventListener("click", () => {
-            showCardModal(unit);
-        });
+        preview.image.addEventListener("click", () => showCardModal(unit));
 
         const selection = createElement("label", "unit-selection");
         const checkbox = document.createElement("input");
@@ -550,14 +440,9 @@ function renderUnitCards() {
             if (checkbox.checked) {
                 if (selectedUnits.size >= requiredUnitCount) {
                     checkbox.checked = false;
-
-                    showMessage(
-                        `Du kannst maximal ${requiredUnitCount} Unit Cards auswählen.`
-                    );
-
+                    showMessage(`Du kannst maximal ${requiredUnitCount} Unit Cards auswählen.`);
                     return;
                 }
-
                 selectedUnits.add(unit.id);
             } else {
                 selectedUnits.delete(unit.id);
@@ -566,11 +451,7 @@ function renderUnitCards() {
             updateSelectionCount();
         });
 
-        selection.append(
-            checkbox,
-            createElement("span", "", "Für Partie auswählen")
-        );
-
+        selection.append(checkbox, createElement("span", "", "Für Partie auswählen"));
         card.append(preview.wrapper, selection);
         unitCardsDisplay.append(card);
     });
@@ -581,11 +462,8 @@ function renderUnitCards() {
 // =========================================
 
 function updateSelectionCount() {
-    unitSelectionCount.textContent =
-        `${selectedUnits.size} von ${requiredUnitCount} ausgewählt`;
-
-    confirmButton.disabled =
-        selectedUnits.size !== requiredUnitCount;
+    unitSelectionCount.textContent = `${selectedUnits.size} von ${requiredUnitCount} ausgewählt`;
+    confirmButton.disabled = selectedUnits.size !== requiredUnitCount;
 }
 
 // =========================================
@@ -593,10 +471,7 @@ function updateSelectionCount() {
 // =========================================
 
 forceSelect.addEventListener("change", () => {
-    selectedForce = gameData.forces.find(
-        force => force.id === forceSelect.value
-    ) || null;
-
+    selectedForce = gameData.forces.find(force => force.id === forceSelect.value) || null;
     selectedUnits.clear();
 
     if (!selectedForce) {
@@ -616,27 +491,15 @@ forceSelect.addEventListener("change", () => {
 // =========================================
 
 confirmButton.addEventListener("click", () => {
-    if (
-        !selectedForce ||
-        selectedUnits.size !== requiredUnitCount
-    ) {
-        return;
-    }
+    if (!selectedForce || selectedUnits.size !== requiredUnitCount) return;
 
     const selection = {
         forceId: selectedForce.id,
         unitIds: Array.from(selectedUnits)
     };
 
-    localStorage.setItem(
-        "blkout_prepared_force",
-        JSON.stringify(selection)
-    );
-
-    showMessage(
-        `${selectedForce.name}: ${selectedUnits.size} Unit Cards ausgewählt.`
-    );
-
+    localStorage.setItem("blkout_prepared_force", JSON.stringify(selection));
+    showMessage(`${selectedForce.name}: ${selectedUnits.size} Unit Cards ausgewählt.`);
     console.log("Vorbereitete Force:", selection);
 });
 
@@ -646,7 +509,6 @@ confirmButton.addEventListener("click", () => {
 
 document.addEventListener("preparationReady", event => {
     requiredUnitCount = event.detail.groupCount;
-
     selectedUnits.clear();
     selectedForce = null;
 
@@ -655,7 +517,6 @@ document.addEventListener("preparationReady", event => {
     unitCardsDisplay.replaceChildren();
 
     updateSelectionCount();
-
     selectionPanel.hidden = false;
 });
 
@@ -665,10 +526,7 @@ document.addEventListener("preparationReady", event => {
 
 function showMessage(message) {
     const output = document.getElementById("appMessage");
-
-    if (output) {
-        output.textContent = message;
-    }
+    if (output) output.textContent = message;
 }
 
 // =========================================
@@ -678,36 +536,26 @@ function showMessage(message) {
 async function initializeSelection() {
     try {
         gameData = await loadGameData();
-
         await loadKeywordCatalog();
 
         const catalog = gameData.catalog;
 
         gameData.forces.forEach((force, forceIndex) => {
             const forceEntry = catalog.forces[forceIndex];
-
             force.images = forceEntry.images || {};
 
             force.units.forEach((unit, unitIndex) => {
                 const unitPath = forceEntry.units[unitIndex];
-
-                unit.images =
-                    catalog.unitImages?.[unitPath] || {};
+                unit.images = catalog.unitImages?.[unitPath] || {};
             });
 
             const option = document.createElement("option");
-
             option.value = force.id;
             option.textContent = force.name;
-
             forceSelect.append(option);
         });
-
     } catch (error) {
-        showMessage(
-            `Force-Daten konnten nicht geladen werden: ${error.message}`
-        );
-
+        showMessage(`Force-Daten konnten nicht geladen werden: ${error.message}`);
         console.error(error);
     }
 }
