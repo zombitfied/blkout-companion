@@ -66,7 +66,9 @@ async function loadKeywordCatalog() {
 
             if (Array.isArray(data.keywords)) {
                 keywordCatalog = data.keywords;
-                console.log(`${keywordCatalog.length} Keywords geladen.`);
+                console.log(
+                    `${keywordCatalog.length} Keywords geladen.`
+                );
                 return;
             }
         } catch (error) {
@@ -132,13 +134,19 @@ function collectKeywords(card) {
         }
 
         Object.entries(value).forEach(([key, entry]) => {
-            if (key === "keywords" || key === "abilities") {
+            if (
+                key === "keywords" ||
+                key === "abilities"
+            ) {
                 if (Array.isArray(entry)) {
                     entry.forEach(addKeyword);
                 } else if (typeof entry === "string") {
                     addKeyword(entry);
                 }
-            } else if (entry && typeof entry === "object") {
+            } else if (
+                entry &&
+                typeof entry === "object"
+            ) {
                 scanObject(entry);
             }
         });
@@ -232,7 +240,10 @@ function renderKeywordSection(modal, card) {
             createElement("h3", "keyword-heading", "Keywords")
         );
 
-        const keywordList = createElement("div", "keyword-list");
+        const keywordList = createElement(
+            "div",
+            "keyword-list"
+        );
 
         keywords.forEach(item => {
             const term = createElement(
@@ -407,6 +418,7 @@ function showCardModal(card, isForceCard = false) {
         currentSide = nextSide;
 
         image.classList.remove("card-flip-animation");
+
         void image.offsetWidth;
 
         image.src = nextImage;
@@ -462,7 +474,6 @@ function showCardModal(card, isForceCard = false) {
 
 // =========================================
 // FORCE-KARTE ANZEIGEN
-// NUR VORDERSEITE IN DER ÜBERSICHT
 // =========================================
 
 function renderForceCard(force) {
@@ -472,10 +483,8 @@ function renderForceCard(force) {
         createElement("h3", "card-section-heading", "Force Card")
     );
 
-    const sides = createElement("div", "force-card-sides");
-
-    const wrapper = createElement("div", "card-side");
-
+    // In der Übersicht nur die Vorderseite anzeigen.
+    // Die Karte kann dadurch die gesamte verfügbare Breite nutzen.
     const image = createCardImage(
         force.images?.front,
         `${force.name} Vorderseite`,
@@ -486,14 +495,11 @@ function renderForceCard(force) {
         showCardModal(force, true);
     });
 
-    wrapper.append(image);
-    sides.append(wrapper);
-    forceCardDisplay.append(sides);
+    forceCardDisplay.append(image);
 }
 
 // =========================================
 // UNIT CARDS ANZEIGEN
-// NUR VORDERSEITEN IN DER ÜBERSICHT
 // =========================================
 
 function renderUnitCards() {
@@ -509,20 +515,29 @@ function renderUnitCards() {
         );
 
         const images = createElement("div", "unit-card-images");
-        const wrapper = createElement("div", "card-side");
 
-        const image = createCardImage(
-            unit.images?.front,
-            `${unit.name} Vorderseite`,
-            "unit-card-image"
-        );
+        ["front", "back"].forEach(side => {
+            const wrapper = createElement("div", "card-side");
 
-        image.addEventListener("click", () => {
-            showCardModal(unit, false);
+            const label = createElement(
+                "p",
+                "card-side-label",
+                side === "front" ? "Vorderseite" : "Rückseite"
+            );
+
+            const image = createCardImage(
+                unit.images?.[side],
+                `${unit.name} ${label.textContent}`,
+                "unit-card-image"
+            );
+
+            image.addEventListener("click", () => {
+                showCardModal(unit, false);
+            });
+
+            wrapper.append(label, image);
+            images.append(wrapper);
         });
-
-        wrapper.append(image);
-        images.append(wrapper);
 
         const selection = createElement("label", "unit-selection");
         const checkbox = document.createElement("input");
