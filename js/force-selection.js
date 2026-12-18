@@ -89,7 +89,7 @@ function createCardPreview(path, name, className, maxWidth) {
 async function loadKeywordCatalog() {
     const possiblePaths = [
         "./keywords.json",
-        "./catalog/keywords.json"
+        "../catalog/keywords.json"
     ];
 
     for (const path of possiblePaths) {
