@@ -1186,3 +1186,12 @@ select {
     width: 100%;
     height: auto;
 }
+/* Force Card in der Übersicht größer darstellen */
+
+#forceCardDisplay > .force-card-image {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+}
