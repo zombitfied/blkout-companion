@@ -1,7 +1,8 @@
 import {
     checkAPI,
     createGame,
-    joinGame
+    joinGame,
+    getGame
 } from "./api.js";
 
 import {
@@ -9,9 +10,14 @@ import {
 } from "./data.js";
 
 const STORAGE_KEY = "blkout_saved_games";
+const ACTIVE_GAME_KEY = "blkout_active_game";
+
+let gameData = null;
+let lobbyTimer = null;
+let lobbyLoading = false;
 
 // =========================================
-// GESPEICHERTE PARTIEN
+// LOKALE SPIELDATEN
 // =========================================
 
 function getSavedGames() {
@@ -33,12 +39,12 @@ function saveLocalGame(gameData, playerName) {
         savedAt: new Date().toISOString()
     };
 
-    const existingIndex = savedGames.findIndex(
+    const index = savedGames.findIndex(
         game => game.code === entry.code
     );
 
-    if (existingIndex >= 0) {
-        savedGames[existingIndex] = entry;
+    if (index >= 0) {
+        savedGames[index] = entry;
     } else {
         savedGames.push(entry);
     }
@@ -46,44 +52,32 @@ function saveLocalGame(gameData, playerName) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(savedGames));
 }
 
+function saveActiveGame(gameData, playerName) {
+    const activeGame = {
+        code: gameData.code,
+        player: gameData.player,
+        token: gameData.token,
+        playerName
+    };
+
+    localStorage.setItem(
+        ACTIVE_GAME_KEY,
+        JSON.stringify(activeGame)
+    );
+
+    return activeGame;
+}
+
 // =========================================
 // STATUSMELDUNGEN
 // =========================================
 
 function showMessage(message) {
-    let output = document.getElementById("appMessage");
+    const output = document.getElementById("appMessage");
 
-    if (!output) {
-        output = document.createElement("p");
-        output.id = "appMessage";
-        output.setAttribute("role", "status");
-        document.querySelector("main").prepend(output);
+    if (output) {
+        output.textContent = message;
     }
-
-    output.textContent = message;
-}
-
-// =========================================
-// MODAL-SYSTEM
-// =========================================
-
-function createModal() {
-    const existingModal = document.querySelector(".modal-overlay");
-
-    if (existingModal) {
-        existingModal.remove();
-    }
-
-    const overlay = document.createElement("div");
-    overlay.className = "modal-overlay";
-
-    const modal = document.createElement("div");
-    modal.className = "game-modal";
-
-    overlay.appendChild(modal);
-    document.body.appendChild(overlay);
-
-    return { overlay, modal };
 }
 
 // =========================================
@@ -91,8 +85,12 @@ function createModal() {
 // =========================================
 
 function showNameModal() {
-    return new Promise((resolve) => {
-        const { overlay, modal } = createModal();
+    return new Promise(resolve => {
+        const overlay = document.createElement("div");
+        overlay.className = "modal-overlay";
+
+        const modal = document.createElement("div");
+        modal.className = "game-modal";
 
         const heading = document.createElement("h2");
         heading.textContent = "Spielername";
@@ -106,7 +104,6 @@ function showNameModal() {
         input.placeholder = "Spielernamen eingeben";
         input.maxLength = 30;
         input.autocomplete = "nickname";
-        input.required = true;
 
         const submitButton = document.createElement("button");
         submitButton.className = "btn modal-copy";
@@ -118,35 +115,36 @@ function showNameModal() {
 
         let finished = false;
 
-        function closeModal(value) {
+        function close(value) {
             if (finished) return;
+
             finished = true;
             overlay.remove();
             resolve(value);
         }
 
-        function submitName() {
-            const playerName = input.value.trim();
+        function submit() {
+            const name = input.value.trim();
 
-            if (!playerName) {
+            if (!name) {
                 input.focus();
                 input.placeholder = "Bitte einen Namen eingeben";
                 return;
             }
 
-            closeModal(playerName);
+            close(name);
         }
 
-        submitButton.addEventListener("click", submitName);
-        cancelButton.addEventListener("click", () => closeModal(null));
+        submitButton.addEventListener("click", submit);
+        cancelButton.addEventListener("click", () => close(null));
 
-        input.addEventListener("keydown", (event) => {
-            if (event.key === "Enter") submitName();
-            if (event.key === "Escape") closeModal(null);
+        input.addEventListener("keydown", event => {
+            if (event.key === "Enter") submit();
+            if (event.key === "Escape") close(null);
         });
 
-        overlay.addEventListener("click", (event) => {
-            if (event.target === overlay) closeModal(null);
+        overlay.addEventListener("click", event => {
+            if (event.target === overlay) close(null);
         });
 
         modal.append(
@@ -157,91 +155,472 @@ function showNameModal() {
             cancelButton
         );
 
+        overlay.appendChild(modal);
+        document.body.appendChild(overlay);
+
         input.focus();
     });
 }
 
 // =========================================
-// ERFOLGS- UND INFORMATIONSMODALS
+// SPIELVORBEREITUNG EINLESEN
 // =========================================
 
-function showModal({
-    title,
-    message,
-    code = null,
-    player = null,
-    copyButton = false
-}) {
-    const { overlay, modal } = createModal();
+function getPreparedPlayerSetup() {
+    let preparation;
+    let forceSelection;
 
-    const heading = document.createElement("h2");
-    heading.textContent = title;
+    try {
+        preparation = JSON.parse(
+            localStorage.getItem("blkout_preparation")
+        );
 
-    const description = document.createElement("p");
-    description.textContent = message;
-
-    modal.append(heading, description);
-
-    if (code) {
-        const codeLabel = document.createElement("span");
-        codeLabel.className = "modal-code-label";
-        codeLabel.textContent = "DEIN SPIELCODE";
-
-        const codeDisplay = document.createElement("div");
-        codeDisplay.className = "modal-game-code";
-        codeDisplay.textContent = code;
-
-        modal.append(codeLabel, codeDisplay);
+        forceSelection = JSON.parse(
+            localStorage.getItem("blkout_prepared_force")
+        );
+    } catch {
+        throw new Error(
+            "Die Spielvorbereitung konnte nicht gelesen werden. Bitte beginne erneut."
+        );
     }
 
-    if (player) {
-        const playerInfo = document.createElement("p");
-        playerInfo.className = "modal-player";
-        playerInfo.textContent = `Du bist Spieler ${player}.`;
-        modal.appendChild(playerInfo);
+    if (!preparation || !forceSelection) {
+        throw new Error(
+            "Bitte wähle zuerst Spielmodus, Spielgröße, Force und Unit Cards aus."
+        );
     }
 
-    if (copyButton && code) {
-        const copy = document.createElement("button");
-        copy.className = "btn modal-copy";
-        copy.textContent = "Spielcode kopieren";
-
-        copy.addEventListener("click", async () => {
-            try {
-                await navigator.clipboard.writeText(code);
-                copy.textContent = "Spielcode kopiert!";
-            } catch {
-                copy.textContent = "Kopieren nicht möglich";
-            }
-        });
-
-        modal.appendChild(copy);
+    if (preparation.gameMode !== "multiplayer") {
+        throw new Error(
+            "Online-Partien sind derzeit nur im Multiplayer-Modus möglich."
+        );
     }
 
-    const closeButton = document.createElement("button");
-    closeButton.className = "modal-close";
-    closeButton.textContent = "Weiter";
+    const groupCount = Number(preparation.groupCount);
+    const unitIds = forceSelection.unitIds;
 
-    closeButton.addEventListener("click", () => overlay.remove());
+    if (
+        !Number.isInteger(groupCount) ||
+        groupCount < 1 ||
+        groupCount > 20
+    ) {
+        throw new Error("Die Spielgröße ist ungültig.");
+    }
 
-    overlay.addEventListener("click", (event) => {
-        if (event.target === overlay) overlay.remove();
-    });
+    if (
+        typeof forceSelection.forceId !== "string" ||
+        !forceSelection.forceId.trim()
+    ) {
+        throw new Error("Es wurde keine gültige Force ausgewählt.");
+    }
 
-    modal.appendChild(closeButton);
+    if (
+        !Array.isArray(unitIds) ||
+        unitIds.length !== groupCount ||
+        unitIds.some(id => typeof id !== "string" || !id.trim())
+    ) {
+        throw new Error(
+            `Bitte wähle genau ${groupCount} Unit Cards aus.`
+        );
+    }
+
+    if (new Set(unitIds).size !== unitIds.length) {
+        throw new Error("Eine Unit Card wurde mehrfach ausgewählt.");
+    }
+
+    return {
+        gameMode: "multiplayer",
+        gameSize: preparation.gameSize,
+        groupCount,
+        forceId: forceSelection.forceId,
+        unitIds
+    };
 }
 
 // =========================================
-// ELEMENTE DER STARTSEITE
+// ELEMENTE ERSTELLEN
 // =========================================
 
-const createButton = document.getElementById("createGame");
-const joinButton = document.getElementById("joinGame");
-const gameCodeInput = document.getElementById("gameCode");
+function makeElement(tag, className = "", text = "") {
+    const element = document.createElement(tag);
+
+    if (className) element.className = className;
+    if (text !== undefined && text !== null) {
+        element.textContent = text;
+    }
+
+    return element;
+}
+
+function makeButton(text, className, callback) {
+    const button = makeElement("button", className, text);
+    button.type = "button";
+    button.addEventListener("click", callback);
+    return button;
+}
+
+// =========================================
+// LOBBY-KARTEN UND NAMEN
+// =========================================
+
+function findForce(forceId) {
+    return gameData?.forces.find(
+        force => force.id === forceId
+    ) || null;
+}
+
+function findUnit(unitId) {
+    for (const force of gameData?.forces || []) {
+        const unit = force.units.find(
+            entry => entry.id === unitId
+        );
+
+        if (unit) return unit;
+    }
+
+    return null;
+}
+
+function getForceImage(forceId) {
+    const forceEntry = gameData?.catalog?.forces?.find(
+        entry => entry.id === forceId
+    );
+
+    return forceEntry?.images?.front || null;
+}
+
+function getUnitImage(unitId) {
+    for (const forceEntry of gameData?.catalog?.forces || []) {
+        const force = gameData.forces.find(
+            entry => entry.id === forceEntry.id
+        );
+
+        if (!force) continue;
+
+        const unitIndex = force.units.findIndex(
+            unit => unit.id === unitId
+        );
+
+        if (unitIndex < 0) continue;
+
+        const unitPath = forceEntry.units[unitIndex];
+
+        return gameData.catalog.unitImages?.[unitPath]?.front || null;
+    }
+
+    return null;
+}
+
+function addCardPreview(container, imagePath, name) {
+    const card = makeElement("div", "lobby-card");
+
+    if (imagePath) {
+        const image = document.createElement("img");
+        image.src = imagePath;
+        image.alt = name;
+        image.loading = "lazy";
+        image.className = "lobby-card-image";
+
+        image.addEventListener("error", () => {
+            image.remove();
+        });
+
+        card.appendChild(image);
+    }
+
+    const label = makeElement("p", "lobby-card-name", name);
+    card.appendChild(label);
+
+    container.appendChild(card);
+}
+
+// =========================================
+// SPIELER-AUFSTELLUNG ANZEIGEN
+// =========================================
+
+function renderPlayerSetup(container, playerKey, playerName, setup) {
+    const section = makeElement("section", "panel lobby-player");
+    const heading = makeElement(
+        "h2",
+        "",
+        playerName || `Spieler ${playerKey}`
+    );
+
+    section.appendChild(heading);
+
+    if (!setup) {
+        section.appendChild(
+            makeElement(
+                "p",
+                "lobby-waiting",
+                "Noch keine Aufstellung übermittelt."
+            )
+        );
+
+        container.appendChild(section);
+        return;
+    }
+
+    const force = findForce(setup.forceId);
+
+    section.appendChild(
+        makeElement(
+            "h3",
+            "lobby-force-name",
+            force?.name || setup.forceId
+        )
+    );
+
+    const forceCards = makeElement("div", "lobby-card-list");
+
+    addCardPreview(
+        forceCards,
+        getForceImage(setup.forceId),
+        force?.name || setup.forceId
+    );
+
+    section.appendChild(forceCards);
+
+    section.appendChild(
+        makeElement(
+            "h3",
+            "lobby-unit-heading",
+            `Unit Cards (${setup.unitIds?.length || 0})`
+        )
+    );
+
+    const unitCards = makeElement("div", "lobby-card-list");
+
+    for (const unitId of setup.unitIds || []) {
+        const unit = findUnit(unitId);
+
+        addCardPreview(
+            unitCards,
+            getUnitImage(unitId),
+            unit?.name || unitId
+        );
+    }
+
+    section.appendChild(unitCards);
+    container.appendChild(section);
+}
+
+// =========================================
+// LOBBY ANZEIGEN
+// =========================================
+
+function stopLobbyRefresh() {
+    if (lobbyTimer) {
+        clearInterval(lobbyTimer);
+        lobbyTimer = null;
+    }
+}
+
+function showLobbyShell(activeGame) {
+    stopLobbyRefresh();
+
+    const panels = [
+        "modePanel",
+        "sizePanel",
+        "customSizePanel",
+        "nextStepPanel",
+        "forceSelectionPanel",
+        "createPanel",
+        "joinPanel"
+    ];
+
+    panels.forEach(id => {
+        const element = document.getElementById(id);
+        if (element) element.hidden = true;
+    });
+
+    let lobby = document.getElementById("gameLobby");
+
+    if (!lobby) {
+        lobby = makeElement("section", "game-lobby");
+        lobby.id = "gameLobby";
+        document.querySelector("main").appendChild(lobby);
+    }
+
+    lobby.replaceChildren();
+
+    const heading = makeElement("h2", "", "BLKOUT Lobby");
+    const intro = makeElement(
+        "p",
+        "lobby-intro",
+        "Deine Partie wurde erstellt."
+    );
+
+    const codePanel = makeElement("div", "panel lobby-code-panel");
+    codePanel.appendChild(
+        makeElement("p", "lobby-code-label", "SPIELCODE")
+    );
+
+    codePanel.appendChild(
+        makeElement("div", "lobby-game-code", activeGame.code)
+    );
+
+    const copyButton = makeButton(
+        "Spielcode kopieren",
+        "btn",
+        async () => {
+            try {
+                await navigator.clipboard.writeText(activeGame.code);
+                copyButton.textContent = "Spielcode kopiert!";
+            } catch {
+                copyButton.textContent =
+                    `Spielcode: ${activeGame.code}`;
+            }
+        }
+    );
+
+    codePanel.appendChild(copyButton);
+
+    const statusPanel = makeElement("div", "panel lobby-status-panel");
+    statusPanel.id = "lobbyStatus";
+
+    const playersContainer = makeElement("div", "lobby-players");
+    playersContainer.id = "lobbyPlayers";
+
+    const refreshButton = makeButton(
+        "Lobby aktualisieren",
+        "modal-close",
+        () => refreshLobby(activeGame)
+    );
+
+    const leaveButton = makeButton(
+        "Zur Startseite",
+        "modal-close",
+        () => {
+            stopLobbyRefresh();
+            localStorage.removeItem(ACTIVE_GAME_KEY);
+            lobby.hidden = true;
+
+            document.getElementById("modePanel").hidden = false;
+            showMessage("Du kannst eine neue Partie vorbereiten.");
+        }
+    );
+
+    lobby.append(
+        heading,
+        intro,
+        codePanel,
+        statusPanel,
+        playersContainer,
+        refreshButton,
+        leaveButton
+    );
+
+    lobby.hidden = false;
+
+    refreshLobby(activeGame);
+
+    lobbyTimer = setInterval(
+        () => refreshLobby(activeGame),
+        3000
+    );
+}
+
+// =========================================
+// LOBBY VOM SERVER AKTUALISIEREN
+// =========================================
+
+async function refreshLobby(activeGame) {
+    if (lobbyLoading) return;
+
+    lobbyLoading = true;
+
+    try {
+        const game = await getGame(
+            activeGame.code,
+            activeGame.token
+        );
+
+        const statusPanel = document.getElementById("lobbyStatus");
+        const playersContainer = document.getElementById("lobbyPlayers");
+
+        if (!statusPanel || !playersContainer) return;
+
+        const playerA = game.players?.A || "Spieler A";
+        const playerB = game.players?.B || null;
+
+        const setupA = game.state?.players?.A || null;
+        const setupB = game.state?.players?.B || null;
+
+        statusPanel.replaceChildren();
+
+        if (playerB) {
+            statusPanel.appendChild(
+                makeElement(
+                    "h3",
+                    "lobby-ready",
+                    "Beide Spieler sind beigetreten!"
+                )
+            );
+
+            statusPanel.appendChild(
+                makeElement(
+                    "p",
+                    "",
+                    "Die Aufstellungen beider Spieler sind geladen."
+                )
+            );
+        } else {
+            statusPanel.appendChild(
+                makeElement(
+                    "h3",
+                    "lobby-waiting",
+                    "Warte auf Spieler B ..."
+                )
+            );
+
+            statusPanel.appendChild(
+                makeElement(
+                    "p",
+                    "",
+                    "Teile den Spielcode mit deinem Mitspieler."
+                )
+            );
+        }
+
+        playersContainer.replaceChildren();
+
+        renderPlayerSetup(
+            playersContainer,
+            "A",
+            playerA,
+            setupA
+        );
+
+        renderPlayerSetup(
+            playersContainer,
+            "B",
+            playerB || "Spieler B – wartet noch",
+            setupB
+        );
+
+    } catch (error) {
+        const statusPanel = document.getElementById("lobbyStatus");
+
+        if (statusPanel) {
+            statusPanel.replaceChildren(
+                makeElement(
+                    "p",
+                    "lobby-error",
+                    `Verbindung zur Lobby fehlgeschlagen: ${error.message}`
+                )
+            );
+        }
+    } finally {
+        lobbyLoading = false;
+    }
+}
 
 // =========================================
 // NEUE PARTIE ERSTELLEN
 // =========================================
+
+const createButton = document.getElementById("createGame");
 
 createButton.addEventListener("click", async () => {
     const playerName = await showNameModal();
@@ -257,15 +636,12 @@ createButton.addEventListener("click", async () => {
 
         saveLocalGame(result, playerName);
 
-        showMessage(`Partie erstellt! Dein Spielcode lautet: ${result.code}`);
+        const activeGame = saveActiveGame(result, playerName);
 
-        showModal({
-            title: "Partie erstellt!",
-            message: "Deine neue BLKOUT-Partie ist bereit. Teile den Spielcode mit deinem Mitspieler.",
-            code: result.code,
-            player: result.player,
-            copyButton: true
-        });
+        showMessage(`Partie ${result.code} wurde erstellt.`);
+
+        showLobbyShell(activeGame);
+
     } catch (error) {
         showMessage(`Fehler: ${error.message}`);
     } finally {
@@ -274,8 +650,11 @@ createButton.addEventListener("click", async () => {
 });
 
 // =========================================
-// EINER PARTIE BEITRETEN
+// PARTIE BEITRETEN
 // =========================================
+
+const joinButton = document.getElementById("joinGame");
+const gameCodeInput = document.getElementById("gameCode");
 
 joinButton.addEventListener("click", async () => {
     const code = gameCodeInput.value.trim().toUpperCase();
@@ -298,17 +677,14 @@ joinButton.addEventListener("click", async () => {
 
         saveLocalGame(result, playerName);
 
-        showMessage(`Du bist der Partie ${result.code} beigetreten!`);
-
-        showModal({
-            title: "Beitritt erfolgreich!",
-            message: "Du bist der Partie beigetreten. Viel Erfolg auf dem Schlachtfeld!",
-            code: result.code,
-            player: result.player,
-            copyButton: true
-        });
+        const activeGame = saveActiveGame(result, playerName);
 
         gameCodeInput.value = "";
+
+        showMessage(`Du bist der Partie ${result.code} beigetreten.`);
+
+        showLobbyShell(activeGame);
+
     } catch (error) {
         showMessage(`Fehler: ${error.message}`);
     } finally {
@@ -334,89 +710,15 @@ const joinPanel = document.getElementById("joinPanel");
 
 const setupSummary = document.getElementById("setupSummary");
 
-// Die aktuelle Spielvorbereitung wird für die spätere Force-Auswahl gespeichert.
-document.addEventListener("preparationReady", (event) => {
+createPanel.hidden = true;
+joinPanel.hidden = true;
+
+document.addEventListener("preparationReady", event => {
     localStorage.setItem(
         "blkout_preparation",
         JSON.stringify(event.detail)
     );
 });
-
-// Liest Spielmodus, Force und Unit Cards und prüft die Auswahl vor dem API-Aufruf.
-function getPreparedPlayerSetup() {
-    let preparation;
-    let forceSelection;
-
-    try {
-        preparation = JSON.parse(
-            localStorage.getItem("blkout_preparation")
-        );
-
-        forceSelection = JSON.parse(
-            localStorage.getItem("blkout_prepared_force")
-        );
-    } catch {
-        throw new Error(
-            "Die Spielvorbereitung konnte nicht gelesen werden. Bitte beginne die Auswahl erneut."
-        );
-    }
-
-    if (!preparation || !forceSelection) {
-        throw new Error(
-            "Bitte wähle zuerst Spielmodus, Spielgröße, Force und Unit Cards aus."
-        );
-    }
-
-    if (preparation.gameMode !== "multiplayer") {
-        throw new Error(
-            "Die Online-Partie ist derzeit nur für den Multiplayer-Modus vorbereitet."
-        );
-    }
-
-    const groupCount = Number(preparation.groupCount);
-    const unitIds = forceSelection.unitIds;
-    const forceId = forceSelection.forceId;
-
-    if (!Number.isInteger(groupCount) || groupCount < 1 || groupCount > 20) {
-        throw new Error(
-            "Die ausgewählte Spielgröße ist ungültig. Bitte beginne die Auswahl erneut."
-        );
-    }
-
-    if (typeof forceId !== "string" || !forceId.trim()) {
-        throw new Error("Es wurde keine gültige Force ausgewählt.");
-    }
-
-    if (
-        !Array.isArray(unitIds) ||
-        unitIds.length !== groupCount ||
-        unitIds.some(id => typeof id !== "string" || !id.trim())
-    ) {
-        throw new Error(`Bitte wähle genau ${groupCount} Unit Cards aus.`);
-    }
-
-    if (new Set(unitIds).size !== unitIds.length) {
-        throw new Error(
-            "Eine Unit Card wurde mehrfach ausgewählt. Bitte überprüfe deine Auswahl."
-        );
-    }
-
-    return {
-        gameMode: preparation.gameMode,
-        gameSize: preparation.gameSize,
-        groupCount,
-        forceId: forceId.trim(),
-        unitIds
-    };
-}
-
-// Die Partiefunktionen werden erst nach der Force-Auswahl freigeschaltet.
-createPanel.hidden = true;
-joinPanel.hidden = true;
-
-// =========================================
-// SPIELMODUS
-// =========================================
 
 document.getElementById("multiplayerMode").addEventListener("click", () => {
     selectedGameMode = "multiplayer";
@@ -435,10 +737,6 @@ function showSizeSelection() {
     nextStepPanel.hidden = true;
 }
 
-// =========================================
-// SPIELGRÖSSE
-// =========================================
-
 document.querySelectorAll(".size-option").forEach(button => {
     button.addEventListener("click", () => {
         const size = button.dataset.size;
@@ -449,26 +747,23 @@ document.querySelectorAll(".size-option").forEach(button => {
             return;
         }
 
-        const groupCounts = {
+        const counts = {
             small: 1,
             medium: 2,
             large: 3
         };
 
         selectedGameSize = size;
-        selectedGroupCount = groupCounts[size];
+        selectedGroupCount = counts[size];
 
         showPreparationSummary();
     });
 });
 
-// =========================================
-// CUSTOM-SPIELGRÖSSE
-// =========================================
-
 document.getElementById("confirmCustomSize").addEventListener("click", () => {
-    const input = document.getElementById("customGroups");
-    const count = Number(input.value);
+    const count = Number(
+        document.getElementById("customGroups").value
+    );
 
     if (!Number.isInteger(count) || count < 1 || count > 20) {
         showMessage("Bitte gib eine Anzahl zwischen 1 und 20 ein.");
@@ -481,10 +776,6 @@ document.getElementById("confirmCustomSize").addEventListener("click", () => {
     showPreparationSummary();
 });
 
-// =========================================
-// ZURÜCK-NAVIGATION
-// =========================================
-
 document.getElementById("backToMode").addEventListener("click", () => {
     sizePanel.hidden = true;
     modePanel.hidden = false;
@@ -494,10 +785,6 @@ document.getElementById("backToSize").addEventListener("click", () => {
     customSizePanel.hidden = true;
     sizePanel.hidden = false;
 });
-
-// =========================================
-// ZUSAMMENFASSUNG
-// =========================================
 
 function showPreparationSummary() {
     modePanel.hidden = true;
@@ -528,25 +815,28 @@ function showPreparationSummary() {
             groupCount: selectedGroupCount
         }
     }));
-
-    console.log("Spielvorbereitung:", {
-        gameMode: selectedGameMode,
-        gameSize: selectedGameSize,
-        groupCount: selectedGroupCount
-    });
 }
 
 // =========================================
-// ANWENDUNG STARTEN
+// APP STARTEN
 // =========================================
 
 async function initializeApp() {
     try {
         await checkAPI();
 
-        showMessage("Server verbunden. Spieldaten werden geladen ...");
+        gameData = await loadGameData();
 
-        const gameData = await loadGameData();
+        const activeGame = localStorage.getItem(ACTIVE_GAME_KEY);
+
+        if (activeGame) {
+            try {
+                showLobbyShell(JSON.parse(activeGame));
+                return;
+            } catch {
+                localStorage.removeItem(ACTIVE_GAME_KEY);
+            }
+        }
 
         const forceCount = gameData.forces.length;
 
@@ -558,8 +848,6 @@ async function initializeApp() {
         showMessage(
             `Verbindung erfolgreich! ${forceCount} Forces und ${unitCount} Unit Cards geladen.`
         );
-
-        console.log("BLKOUT-Spieldaten:", gameData);
 
     } catch (error) {
         showMessage(`Fehler beim Start: ${error.message}`);
