@@ -1,4 +1,3 @@
-
 import {
     checkAPI,
     createGame,
@@ -253,7 +252,9 @@ createButton.addEventListener("click", async () => {
     showMessage("Partie wird erstellt ...");
 
     try {
-        const result = await createGame(playerName);
+        const setup = getPreparedPlayerSetup();
+        const result = await createGame(playerName, setup);
+
         saveLocalGame(result, playerName);
 
         showMessage(`Partie erstellt! Dein Spielcode lautet: ${result.code}`);
@@ -292,7 +293,9 @@ joinButton.addEventListener("click", async () => {
     showMessage("Partie wird gesucht ...");
 
     try {
-        const result = await joinGame(code, playerName);
+        const setup = getPreparedPlayerSetup();
+        const result = await joinGame(code, playerName, setup);
+
         saveLocalGame(result, playerName);
 
         showMessage(`Du bist der Partie ${result.code} beigetreten!`);
@@ -330,6 +333,82 @@ const createPanel = document.getElementById("createPanel");
 const joinPanel = document.getElementById("joinPanel");
 
 const setupSummary = document.getElementById("setupSummary");
+
+// Die aktuelle Spielvorbereitung wird für die spätere Force-Auswahl gespeichert.
+document.addEventListener("preparationReady", (event) => {
+    localStorage.setItem(
+        "blkout_preparation",
+        JSON.stringify(event.detail)
+    );
+});
+
+// Liest Spielmodus, Force und Unit Cards und prüft die Auswahl vor dem API-Aufruf.
+function getPreparedPlayerSetup() {
+    let preparation;
+    let forceSelection;
+
+    try {
+        preparation = JSON.parse(
+            localStorage.getItem("blkout_preparation")
+        );
+
+        forceSelection = JSON.parse(
+            localStorage.getItem("blkout_prepared_force")
+        );
+    } catch {
+        throw new Error(
+            "Die Spielvorbereitung konnte nicht gelesen werden. Bitte beginne die Auswahl erneut."
+        );
+    }
+
+    if (!preparation || !forceSelection) {
+        throw new Error(
+            "Bitte wähle zuerst Spielmodus, Spielgröße, Force und Unit Cards aus."
+        );
+    }
+
+    if (preparation.gameMode !== "multiplayer") {
+        throw new Error(
+            "Die Online-Partie ist derzeit nur für den Multiplayer-Modus vorbereitet."
+        );
+    }
+
+    const groupCount = Number(preparation.groupCount);
+    const unitIds = forceSelection.unitIds;
+    const forceId = forceSelection.forceId;
+
+    if (!Number.isInteger(groupCount) || groupCount < 1 || groupCount > 20) {
+        throw new Error(
+            "Die ausgewählte Spielgröße ist ungültig. Bitte beginne die Auswahl erneut."
+        );
+    }
+
+    if (typeof forceId !== "string" || !forceId.trim()) {
+        throw new Error("Es wurde keine gültige Force ausgewählt.");
+    }
+
+    if (
+        !Array.isArray(unitIds) ||
+        unitIds.length !== groupCount ||
+        unitIds.some(id => typeof id !== "string" || !id.trim())
+    ) {
+        throw new Error(`Bitte wähle genau ${groupCount} Unit Cards aus.`);
+    }
+
+    if (new Set(unitIds).size !== unitIds.length) {
+        throw new Error(
+            "Eine Unit Card wurde mehrfach ausgewählt. Bitte überprüfe deine Auswahl."
+        );
+    }
+
+    return {
+        gameMode: preparation.gameMode,
+        gameSize: preparation.gameSize,
+        groupCount,
+        forceId: forceId.trim(),
+        unitIds
+    };
+}
 
 // Die Partiefunktionen werden erst nach der Force-Auswahl freigeschaltet.
 createPanel.hidden = true;
