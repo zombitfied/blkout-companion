@@ -676,3 +676,21 @@ select {
         transition: none;
     }
 }
+/* =========================================
+   LOBBY - KARTENBILDER BEGRENZEN
+========================================= */
+
+.lobby-card {
+    width: 100%;
+    min-width: 0;
+}
+
+.lobby-card-image {
+    display: block;
+    width: 100%;
+    max-width: 360px;
+    height: auto;
+    max-height: 480px;
+    object-fit: contain;
+    margin: 0 auto;
+}
