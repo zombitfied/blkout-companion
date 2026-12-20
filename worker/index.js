@@ -1,4 +1,3 @@
-
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
@@ -72,6 +71,70 @@ async function readBody(request) {
   return JSON.parse(text);
 }
 
+// Prüft und vereinheitlicht die Force-/Unit-Auswahl eines Spielers.
+function validateSetup(setup) {
+  if (!setup || typeof setup !== "object" || Array.isArray(setup)) {
+    return { error: "Missing player setup" };
+  }
+
+  if (setup.gameMode !== "multiplayer") {
+    return { error: "Only multiplayer setup is supported for online games" };
+  }
+
+  const validSizes = ["small", "medium", "large", "custom"];
+
+  if (!validSizes.includes(setup.gameSize)) {
+    return { error: "Invalid game size" };
+  }
+
+  const groupCount = Number(setup.groupCount);
+
+  if (!Number.isInteger(groupCount) || groupCount < 1 || groupCount > 20) {
+    return { error: "Invalid Unit Card count" };
+  }
+
+  const expectedCounts = {
+    small: 1,
+    medium: 2,
+    large: 3
+  };
+
+  if (
+    expectedCounts[setup.gameSize] &&
+    expectedCounts[setup.gameSize] !== groupCount
+  ) {
+    return { error: "Game size does not match Unit Card count" };
+  }
+
+  if (typeof setup.forceId !== "string" || !setup.forceId.trim()) {
+    return { error: "Invalid Force selection" };
+  }
+
+  if (!Array.isArray(setup.unitIds) || setup.unitIds.length !== groupCount) {
+    return {
+      error: `Exactly ${groupCount} Unit Cards must be selected`
+    };
+  }
+
+  if (setup.unitIds.some(id => typeof id !== "string" || !id.trim())) {
+    return { error: "Invalid Unit Card selection" };
+  }
+
+  if (new Set(setup.unitIds).size !== setup.unitIds.length) {
+    return { error: "Duplicate Unit Cards are not allowed" };
+  }
+
+  return {
+    setup: {
+      gameMode: "multiplayer",
+      gameSize: setup.gameSize,
+      groupCount,
+      forceId: setup.forceId.trim(),
+      unitIds: setup.unitIds.map(id => id.trim())
+    }
+  };
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === "OPTIONS") {
@@ -89,14 +152,29 @@ export default {
       if (path === "/" && request.method === "GET") {
         return response({
           message: "BLKOUT Companion API is running",
-          version: "1.0"
+          version: "1.1"
         });
       }
 
       // Create a new game
       if (path === "/api/games" && request.method === "POST") {
         const body = await readBody(request);
-        const playerName = String(body.playerName || "Player A").slice(0, 40);
+
+        const playerName =
+          String(body.playerName || "Player A").trim().slice(0, 40) ||
+          "Player A";
+
+        let playerSetup = null;
+
+        if (body.setup !== undefined) {
+          const validation = validateSetup(body.setup);
+
+          if (validation.error) {
+            return response({ error: validation.error }, 400);
+          }
+
+          playerSetup = validation.setup;
+        }
 
         let code;
         let existing;
@@ -107,12 +185,14 @@ export default {
         } while (existing);
 
         const token = randomToken();
+        const now = new Date().toISOString();
 
         const game = {
           code,
           status: "waiting",
           round: 1,
           activePlayer: "A",
+
           players: {
             A: {
               name: playerName,
@@ -120,9 +200,24 @@ export default {
             },
             B: null
           },
-          state: {},
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
+
+          state: playerSetup ? {
+            preparation: {
+              gameMode: playerSetup.gameMode,
+              gameSize: playerSetup.gameSize,
+              groupCount: playerSetup.groupCount
+            },
+
+            players: {
+              A: playerSetup,
+              B: null
+            },
+
+            gameplay: {}
+          } : {},
+
+          createdAt: now,
+          updatedAt: now
         };
 
         await saveGame(env, code, game);
@@ -152,13 +247,57 @@ export default {
         }
 
         const body = await readBody(request);
-        const playerName = String(body.playerName || "Player B").slice(0, 40);
+
+        const playerName =
+          String(body.playerName || "Player B").trim().slice(0, 40) ||
+          "Player B";
+
+        let playerSetup = null;
+
+        if (body.setup !== undefined) {
+          const validation = validateSetup(body.setup);
+
+          if (validation.error) {
+            return response({ error: validation.error }, 400);
+          }
+
+          playerSetup = validation.setup;
+        }
+
+        const creatorSetup = game.state?.players?.A || null;
+
+        if (creatorSetup && !playerSetup) {
+          return response({
+            error: "Your Force and Unit Cards must be selected before joining"
+          }, 400);
+        }
+
+        if (!creatorSetup && playerSetup) {
+          return response({
+            error: "The creator has not submitted a player setup"
+          }, 400);
+        }
+
+        if (
+          creatorSetup &&
+          playerSetup &&
+          creatorSetup.groupCount !== playerSetup.groupCount
+        ) {
+          return response({
+            error: `This game requires ${creatorSetup.groupCount} Unit Cards per player`
+          }, 400);
+        }
+
         const token = randomToken();
 
         game.players.B = {
           name: playerName,
           tokenHash: await hashToken(token)
         };
+
+        if (playerSetup) {
+          game.state.players.B = playerSetup;
+        }
 
         game.status = "active";
         game.updatedAt = new Date().toISOString();
@@ -175,7 +314,9 @@ export default {
       }
 
       // All remaining routes require a game code
-      const gameMatch = path.match(/^\/api\/games\/([A-Z0-9]+)(?:\/(state|end-turn))?$/);
+      const gameMatch = path.match(
+        /^\/api\/games\/([A-Z0-9]+)(?:\/(state|end-turn))?$/
+      );
 
       if (!gameMatch) {
         return response({ error: "Unknown API route" }, 404);
@@ -195,7 +336,7 @@ export default {
         return response({ error: "Invalid access token" }, 401);
       }
 
-      // Load game
+      // Load game, including both players' submitted Force and Unit Cards.
       if (request.method === "GET" && !action) {
         return response({
           success: true,
@@ -204,16 +345,18 @@ export default {
           round: game.round,
           activePlayer: game.activePlayer,
           yourPlayer: player,
+
           players: {
             A: game.players.A?.name || null,
             B: game.players.B?.name || null
           },
+
           state: game.state,
           updatedAt: game.updatedAt
         });
       }
 
-      // Save game state
+      // Save gameplay data without overwriting the submitted player setups.
       if (request.method === "PUT" && action === "state") {
         if (game.activePlayer !== player) {
           return response({
@@ -224,11 +367,33 @@ export default {
 
         const body = await readBody(request);
 
-        if (!body.state || typeof body.state !== "object" || Array.isArray(body.state)) {
+        if (
+          !body.state ||
+          typeof body.state !== "object" ||
+          Array.isArray(body.state)
+        ) {
           return response({ error: "Invalid game state" }, 400);
         }
 
-        game.state = body.state;
+        const currentState =
+          game.state && typeof game.state === "object"
+            ? game.state
+            : {};
+
+        game.state = {
+          ...currentState,
+          ...body.state
+        };
+
+        // These fields are controlled by game setup, not by gameplay saves.
+        if (currentState.preparation !== undefined) {
+          game.state.preparation = currentState.preparation;
+        }
+
+        if (currentState.players !== undefined) {
+          game.state.players = currentState.players;
+        }
+
         game.updatedAt = new Date().toISOString();
 
         await saveGame(env, code, game);
@@ -277,4 +442,3 @@ export default {
     }
   }
 };
-
