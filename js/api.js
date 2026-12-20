@@ -1,6 +1,5 @@
 const API_URL = "https://blkout-api.zombierfied.workers.dev";
 
-// Zentrale Funktion für alle API-Anfragen
 async function request(path, options = {}) {
     const headers = {
         "Content-Type": "application/json",
@@ -29,28 +28,30 @@ async function request(path, options = {}) {
     return data;
 }
 
-// Worker-Verbindung prüfen
 export async function checkAPI() {
     return request("/");
 }
 
-// Neue Partie erstellen und die eigene Spielvorbereitung übergeben
 export async function createGame(playerName, setup) {
     return request("/api/games", {
         method: "POST",
-        body: JSON.stringify({ playerName, setup })
+        body: JSON.stringify({
+            playerName,
+            setup
+        })
     });
 }
 
-// Einer Partie beitreten und die eigene Spielvorbereitung übergeben
 export async function joinGame(code, playerName, setup) {
     return request(`/api/games/${encodeURIComponent(code)}/join`, {
         method: "POST",
-        body: JSON.stringify({ playerName, setup })
+        body: JSON.stringify({
+            playerName,
+            setup
+        })
     });
 }
 
-// Partie laden
 export async function getGame(code, token) {
     return request(`/api/games/${encodeURIComponent(code)}`, {
         method: "GET",
@@ -60,7 +61,6 @@ export async function getGame(code, token) {
     });
 }
 
-// Spielstand speichern
 export async function saveGameState(code, token, state) {
     return request(`/api/games/${encodeURIComponent(code)}/state`, {
         method: "PUT",
@@ -71,7 +71,6 @@ export async function saveGameState(code, token, state) {
     });
 }
 
-// Zug beenden
 export async function endTurn(code, token) {
     return request(`/api/games/${encodeURIComponent(code)}/end-turn`, {
         method: "POST",
