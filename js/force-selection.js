@@ -1,4 +1,3 @@
-
 import { loadGameData } from "./data.js";
 
 let gameData = null;
@@ -6,6 +5,11 @@ let keywordCatalog = [];
 let requiredUnitCount = 1;
 let selectedForce = null;
 let selectedUnits = new Set();
+
+let selectedGameMode = "multiplayer";
+let topStatusBar = null;
+let bottomActionBar = null;
+let progressDisplay = null;
 
 const selectionPanel = document.getElementById("forceSelectionPanel");
 const forceSelect = document.getElementById("forceSelect");
@@ -45,6 +49,204 @@ function createCardImage(path, alt, className = "") {
 }
 
 // =========================================
+// FESTE AUSWAHLLEISTEN
+// =========================================
+
+function installSelectionBars() {
+    if (document.getElementById("forceSelectionBarStyles")) return;
+
+    const style = document.createElement("style");
+    style.id = "forceSelectionBarStyles";
+
+    style.textContent = `
+        #forceSelectionTopBar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 900;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+            background: rgba(18, 22, 27, .97);
+            border-bottom: 1px solid #444;
+            box-shadow: 0 3px 12px rgba(0,0,0,.35);
+            color: #fff;
+        }
+
+        #forceSelectionTopBar .bar-value {
+            font-weight: 700;
+        }
+
+        #forceSelectionTopBar .bar-label {
+            display: block;
+            font-size: 10px;
+            opacity: .7;
+            margin-bottom: 2px;
+        }
+
+        #forceSelectionBottomBar {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 900;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+            background: rgba(18, 22, 27, .98);
+            border-top: 1px solid #444;
+            box-shadow: 0 -3px 12px rgba(0,0,0,.35);
+            color: #fff;
+        }
+
+        #forceSelectionBottomBar #confirmForceSelection {
+            margin: 0;
+            flex: 1;
+            max-width: 260px;
+        }
+
+        #forceSelectionBottomBar #confirmForceSelection:disabled {
+            opacity: .45;
+        }
+
+        #forceSelectionPanel.selection-bars-active {
+            padding-top: 72px;
+            padding-bottom: 92px;
+        }
+
+        #forceSelectionPanel.selection-bars-active #unitSelectionCount {
+            display: none;
+        }
+
+        @media (max-width:420px) {
+            #forceSelectionTopBar {
+                padding-left: 12px;
+                padding-right: 12px;
+            }
+
+            #forceSelectionBottomBar {
+                gap: 8px;
+                padding-left: 10px;
+                padding-right: 10px;
+            }
+
+            #forceSelectionBottomBar #confirmForceSelection {
+                font-size: 14px;
+                padding: 10px 12px;
+            }
+        }
+    `;
+
+    document.head.append(style);
+
+    topStatusBar = createElement("div");
+    topStatusBar.id = "forceSelectionTopBar";
+
+    const forceInfo = createElement("div");
+    forceInfo.innerHTML = `
+        <span class="bar-label">FORCE</span>
+        <span class="bar-value" id="selectionBarForce">Noch keine ausgewählt</span>
+    `;
+
+    const modeInfo = createElement("div");
+    modeInfo.style.textAlign = "right";
+    modeInfo.innerHTML = `
+        <span class="bar-label">SPIELMODUS</span>
+        <span class="bar-value" id="selectionBarMode">–</span>
+    `;
+
+    topStatusBar.append(forceInfo, modeInfo);
+
+    bottomActionBar = createElement("div");
+    bottomActionBar.id = "forceSelectionBottomBar";
+
+    progressDisplay = createElement("div", "bar-value", "0 / 1");
+    progressDisplay.style.whiteSpace = "nowrap";
+
+    bottomActionBar.append(progressDisplay, confirmButton);
+
+    document.body.append(topStatusBar, bottomActionBar);
+}
+
+function updateTopBar() {
+    const forceLabel = document.getElementById("selectionBarForce");
+    const modeLabel = document.getElementById("selectionBarMode");
+
+    if (forceLabel) {
+        forceLabel.textContent = selectedForce?.name || "Noch keine ausgewählt";
+    }
+
+    if (modeLabel) {
+        modeLabel.textContent =
+            selectedGameMode === "solo" ? "Solo" : "Multiplayer";
+    }
+}
+
+// =========================================
+// NÄCHSTEN VORBEREITUNGSSCHRITT ANZEIGEN
+// =========================================
+
+function showNextPreparationStep(selection) {
+    selectionPanel.hidden = true;
+
+    topStatusBar?.remove();
+    bottomActionBar?.remove();
+
+    selectionPanel.classList.remove("selection-bars-active");
+
+    const nextStepPanel = document.getElementById("nextStepPanel");
+
+    if (nextStepPanel) {
+        nextStepPanel.hidden = true;
+    }
+
+    if (selectedGameMode === "multiplayer") {
+        const createPanel = document.getElementById("createPanel");
+        const joinPanel = document.getElementById("joinPanel");
+
+        if (createPanel) createPanel.hidden = false;
+        if (joinPanel) joinPanel.hidden = false;
+
+        showMessage(
+            "Force und Unit Cards bestätigt. Du kannst jetzt eine Partie erstellen oder einer Partie beitreten."
+        );
+    } else {
+        let soloPanel = document.getElementById("soloNextStepPanel");
+
+        if (!soloPanel) {
+            soloPanel = createElement("section", "panel");
+            soloPanel.id = "soloNextStepPanel";
+
+            soloPanel.append(
+                createElement("h2", "", "Solo-Spielvorbereitung"),
+                createElement(
+                    "p",
+                    "",
+                    "Force und Unit Cards wurden übernommen. Der eigentliche Solo-Spielablauf wird im nächsten Entwicklungsschritt ergänzt."
+                )
+            );
+
+            document.querySelector("main")?.append(soloPanel);
+        }
+
+        soloPanel.hidden = false;
+
+        showMessage("Force und Unit Cards für den Solo-Modus bestätigt.");
+    }
+
+    document.dispatchEvent(
+        new CustomEvent("forceSelectionConfirmed", {
+            detail: selection
+        })
+    );
+}
+
+// =========================================
 // KARTENVORSCHAU
 // =========================================
 
@@ -53,11 +255,21 @@ function createCardPreview(path, name, className, maxWidth) {
     wrapper.style.width = "100%";
     wrapper.style.maxWidth = `${maxWidth}px`;
 
-    const image = createCardImage(path, `${name} Vorderseite`, className);
+    const image = createCardImage(
+        path,
+        `${name} Vorderseite`,
+        className
+    );
+
     image.style.width = "100%";
     image.style.cursor = "zoom-in";
 
-    const hint = createElement("p", "card-image-hint", "Click picture for details");
+    const hint = createElement(
+        "p",
+        "card-image-hint",
+        "Click picture for details"
+    );
+
     hint.style.margin = "5px 0 0";
     hint.style.fontSize = "11px";
     hint.style.lineHeight = "1.3";
@@ -65,6 +277,7 @@ function createCardPreview(path, name, className, maxWidth) {
     hint.style.textAlign = "center";
 
     wrapper.append(image, hint);
+
     return { wrapper, image };
 }
 
@@ -89,9 +302,13 @@ async function loadKeywordCatalog() {
         }
 
         keywordCatalog = data.keywords;
+
         console.log(`${keywordCatalog.length} Keywords geladen.`);
     } catch (error) {
-        console.warn(`Keyword-Katalog konnte nicht geladen werden: ${error.message}`);
+        console.warn(
+            `Keyword-Katalog konnte nicht geladen werden: ${error.message}`
+        );
+
         keywordCatalog = [];
     }
 }
@@ -127,8 +344,6 @@ function findKeywordDefinition(name) {
 // KEYWORDS EINER FORCE CARD ERMITTELN
 // =========================================
 
-// Ausschließlich Keywords aus armory lesen.
-// Keine Unit Cards, Battle Drills oder andere Bereiche.
 function collectForceKeywords(force) {
     const found = new Map();
 
@@ -151,8 +366,6 @@ function collectForceKeywords(force) {
 // KEYWORDS EINER UNIT CARD ERMITTELN
 // =========================================
 
-// Unit Cards können Keywords tief in weapons,
-// specialists usw. enthalten. Deshalb rekursiv suchen.
 function collectUnitKeywords(card) {
     const found = new Map();
 
@@ -183,6 +396,7 @@ function collectUnitKeywords(card) {
     }
 
     scan(card);
+
     return Array.from(found.values());
 }
 
@@ -224,7 +438,10 @@ function renderKeywordSection(modal, card, isForceCard = false) {
     });
 
     const keywordSection = createElement("section", "keyword-section");
-    keywordSection.append(createElement("h3", "keyword-heading", "Keywords"));
+
+    keywordSection.append(
+        createElement("h3", "keyword-heading", "Keywords")
+    );
 
     const keywordList = createElement("div", "keyword-list");
 
@@ -233,7 +450,11 @@ function renderKeywordSection(modal, card, isForceCard = false) {
 
         term.tabIndex = 0;
         term.setAttribute("role", "button");
-        term.setAttribute("aria-label", `Erklärungen anzeigen: ${item.name}`);
+        term.setAttribute(
+            "aria-label",
+            `Erklärungen anzeigen: ${item.name}`
+        );
+
         term.addEventListener("click", toggleExplanations);
 
         term.addEventListener("keydown", event => {
@@ -249,13 +470,30 @@ function renderKeywordSection(modal, card, isForceCard = false) {
     keywordSection.append(keywordList);
     modal.append(keywordSection);
 
-    const explanationPanel = createElement("div", "keyword-explanations");
+    const explanationPanel = createElement(
+        "div",
+        "keyword-explanations"
+    );
+
     explanationPanel.hidden = true;
 
     availableDefinitions.forEach(item => {
-        const entry = createElement("article", "keyword-explanation");
-        const name = createElement("h4", "keyword-explanation-name", item.name);
-        const text = createElement("p", "keyword-explanation-text", item.definition.rule);
+        const entry = createElement(
+            "article",
+            "keyword-explanation"
+        );
+
+        const name = createElement(
+            "h4",
+            "keyword-explanation-name",
+            item.name
+        );
+
+        const text = createElement(
+            "p",
+            "keyword-explanation-text",
+            item.definition.rule
+        );
 
         name.style.display = "inline";
         name.style.margin = "0 6px 0 0";
@@ -271,6 +509,7 @@ function renderKeywordSection(modal, card, isForceCard = false) {
 
     function toggleExplanations() {
         if (explanationPanel.children.length === 0) return;
+
         explanationPanel.hidden = !explanationPanel.hidden;
     }
 }
@@ -284,18 +523,25 @@ function createCardModal(title) {
 
     const overlay = createElement("div", "modal-overlay");
     const modal = createElement("div", "game-modal card-modal");
+
     const heading = createElement("h2", "", title);
 
-    const closeButton = createElement("button", "modal-x-close", "×");
+    const closeButton = createElement(
+        "button",
+        "modal-x-close",
+        "×"
+    );
+
     closeButton.type = "button";
     closeButton.setAttribute("aria-label", "Schließen");
     closeButton.addEventListener("click", () => overlay.remove());
 
     const header = createElement("div", "card-modal-header");
-    header.append(heading, closeButton);
 
+    header.append(heading, closeButton);
     modal.append(header);
     overlay.append(modal);
+
     document.body.append(overlay);
 
     overlay.addEventListener("click", event => {
@@ -311,7 +557,11 @@ function createCardModal(title) {
 
 function showCardModal(card, isForceCard = false) {
     const { overlay, modal } = createCardModal(card.name);
-    const imageWrapper = createElement("div", "zoom-card-wrapper");
+
+    const imageWrapper = createElement(
+        "div",
+        "zoom-card-wrapper"
+    );
 
     const imageClass = isForceCard
         ? "zoom-card-image force-card-zoom-image"
@@ -331,17 +581,27 @@ function showCardModal(card, isForceCard = false) {
     let startY = null;
 
     function changeSide() {
-        const nextSide = currentSide === "front" ? "back" : "front";
+        const nextSide =
+            currentSide === "front" ? "back" : "front";
+
         const nextImage = card.images?.[nextSide];
 
         if (!nextImage) return;
 
         currentSide = nextSide;
+
         image.classList.remove("card-flip-animation");
         void image.offsetWidth;
 
         image.src = nextImage;
-        image.alt = `${card.name} ${currentSide === "front" ? "Vorderseite" : "Rückseite"}`;
+
+        image.alt =
+            `${card.name} ${
+                currentSide === "front"
+                    ? "Vorderseite"
+                    : "Rückseite"
+            }`;
+
         image.classList.add("card-flip-animation");
     }
 
@@ -356,7 +616,10 @@ function showCardModal(card, isForceCard = false) {
         const deltaX = event.clientX - startX;
         const deltaY = event.clientY - startY;
 
-        if (Math.abs(deltaX) > 45 && Math.abs(deltaX) > Math.abs(deltaY) * 1.2) {
+        if (
+            Math.abs(deltaX) > 45 &&
+            Math.abs(deltaX) > Math.abs(deltaY) * 1.2
+        ) {
             changeSide();
         }
 
@@ -374,7 +637,10 @@ function showCardModal(card, isForceCard = false) {
     function handleEscape(event) {
         if (event.key === "Escape") {
             overlay.remove();
-            document.removeEventListener("keydown", handleEscape);
+            document.removeEventListener(
+                "keydown",
+                handleEscape
+            );
         }
     }
 
@@ -382,12 +648,19 @@ function showCardModal(card, isForceCard = false) {
 
     const observer = new MutationObserver(() => {
         if (!document.body.contains(overlay)) {
-            document.removeEventListener("keydown", handleEscape);
+            document.removeEventListener(
+                "keydown",
+                handleEscape
+            );
+
             observer.disconnect();
         }
     });
 
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(document.body, {
+        childList: true,
+        subtree: true
+    });
 }
 
 // =========================================
@@ -396,7 +669,10 @@ function showCardModal(card, isForceCard = false) {
 
 function renderForceCard(force) {
     forceCardDisplay.replaceChildren();
-    forceCardDisplay.append(createElement("h3", "card-section-heading", "Force Card"));
+
+    forceCardDisplay.append(
+        createElement("h3", "card-section-heading", "Force Card")
+    );
 
     const preview = createCardPreview(
         force.images?.front,
@@ -405,7 +681,11 @@ function renderForceCard(force) {
         420
     );
 
-    preview.image.addEventListener("click", () => showCardModal(force, true));
+    preview.image.addEventListener(
+        "click",
+        () => showCardModal(force, true)
+    );
+
     forceCardDisplay.append(preview.wrapper);
 }
 
@@ -415,11 +695,18 @@ function renderForceCard(force) {
 
 function renderUnitCards() {
     unitCardsDisplay.replaceChildren();
+
     if (!selectedForce) return;
 
     selectedForce.units.forEach(unit => {
-        const card = createElement("article", "unit-card-entry");
-        card.append(createElement("h3", "unit-card-title", unit.name));
+        const card = createElement(
+            "article",
+            "unit-card-entry"
+        );
+
+        card.append(
+            createElement("h3", "unit-card-title", unit.name)
+        );
 
         const preview = createCardPreview(
             unit.images?.front,
@@ -428,9 +715,16 @@ function renderUnitCards() {
             300
         );
 
-        preview.image.addEventListener("click", () => showCardModal(unit));
+        preview.image.addEventListener(
+            "click",
+            () => showCardModal(unit)
+        );
 
-        const selection = createElement("label", "unit-selection");
+        const selection = createElement(
+            "label",
+            "unit-selection"
+        );
+
         const checkbox = document.createElement("input");
 
         checkbox.type = "checkbox";
@@ -440,9 +734,14 @@ function renderUnitCards() {
             if (checkbox.checked) {
                 if (selectedUnits.size >= requiredUnitCount) {
                     checkbox.checked = false;
-                    showMessage(`Du kannst maximal ${requiredUnitCount} Unit Cards auswählen.`);
+
+                    showMessage(
+                        `Du kannst maximal ${requiredUnitCount} Unit Cards auswählen.`
+                    );
+
                     return;
                 }
+
                 selectedUnits.add(unit.id);
             } else {
                 selectedUnits.delete(unit.id);
@@ -451,7 +750,11 @@ function renderUnitCards() {
             updateSelectionCount();
         });
 
-        selection.append(checkbox, createElement("span", "", "Für Partie auswählen"));
+        selection.append(
+            checkbox,
+            createElement("span", "", "Für Partie auswählen")
+        );
+
         card.append(preview.wrapper, selection);
         unitCardsDisplay.append(card);
     });
@@ -462,8 +765,19 @@ function renderUnitCards() {
 // =========================================
 
 function updateSelectionCount() {
-    unitSelectionCount.textContent = `${selectedUnits.size} von ${requiredUnitCount} ausgewählt`;
-    confirmButton.disabled = selectedUnits.size !== requiredUnitCount;
+    unitSelectionCount.textContent =
+        `${selectedUnits.size} von ${requiredUnitCount} ausgewählt`;
+
+    if (progressDisplay) {
+        progressDisplay.textContent =
+            `${selectedUnits.size} / ${requiredUnitCount}`;
+    }
+
+    confirmButton.disabled =
+        selectedUnits.size !== requiredUnitCount ||
+        !selectedForce;
+
+    updateTopBar();
 }
 
 // =========================================
@@ -471,13 +785,19 @@ function updateSelectionCount() {
 // =========================================
 
 forceSelect.addEventListener("change", () => {
-    selectedForce = gameData.forces.find(force => force.id === forceSelect.value) || null;
+    selectedForce =
+        gameData.forces.find(
+            force => force.id === forceSelect.value
+        ) || null;
+
     selectedUnits.clear();
 
     if (!selectedForce) {
         forceCardDisplay.replaceChildren();
         unitCardsDisplay.replaceChildren();
+
         updateSelectionCount();
+
         return;
     }
 
@@ -491,16 +811,28 @@ forceSelect.addEventListener("change", () => {
 // =========================================
 
 confirmButton.addEventListener("click", () => {
-    if (!selectedForce || selectedUnits.size !== requiredUnitCount) return;
+    if (
+        !selectedForce ||
+        selectedUnits.size !== requiredUnitCount
+    ) {
+        return;
+    }
 
     const selection = {
+        gameMode: selectedGameMode,
+        groupCount: requiredUnitCount,
         forceId: selectedForce.id,
         unitIds: Array.from(selectedUnits)
     };
 
-    localStorage.setItem("blkout_prepared_force", JSON.stringify(selection));
-    showMessage(`${selectedForce.name}: ${selectedUnits.size} Unit Cards ausgewählt.`);
-    console.log("Vorbereitete Force:", selection);
+    localStorage.setItem(
+        "blkout_prepared_force",
+        JSON.stringify(selection)
+    );
+
+    console.log("Vorbereitete Partie-Auswahl:", selection);
+
+    showNextPreparationStep(selection);
 });
 
 // =========================================
@@ -509,6 +841,8 @@ confirmButton.addEventListener("click", () => {
 
 document.addEventListener("preparationReady", event => {
     requiredUnitCount = event.detail.groupCount;
+    selectedGameMode = event.detail.gameMode || "multiplayer";
+
     selectedUnits.clear();
     selectedForce = null;
 
@@ -516,7 +850,13 @@ document.addEventListener("preparationReady", event => {
     forceCardDisplay.replaceChildren();
     unitCardsDisplay.replaceChildren();
 
+    installSelectionBars();
+
+    selectionPanel.classList.add("selection-bars-active");
+
     updateSelectionCount();
+    updateTopBar();
+
     selectionPanel.hidden = false;
 });
 
@@ -526,7 +866,10 @@ document.addEventListener("preparationReady", event => {
 
 function showMessage(message) {
     const output = document.getElementById("appMessage");
-    if (output) output.textContent = message;
+
+    if (output) {
+        output.textContent = message;
+    }
 }
 
 // =========================================
@@ -536,26 +879,35 @@ function showMessage(message) {
 async function initializeSelection() {
     try {
         gameData = await loadGameData();
+
         await loadKeywordCatalog();
 
         const catalog = gameData.catalog;
 
         gameData.forces.forEach((force, forceIndex) => {
             const forceEntry = catalog.forces[forceIndex];
+
             force.images = forceEntry.images || {};
 
             force.units.forEach((unit, unitIndex) => {
                 const unitPath = forceEntry.units[unitIndex];
-                unit.images = catalog.unitImages?.[unitPath] || {};
+
+                unit.images =
+                    catalog.unitImages?.[unitPath] || {};
             });
 
             const option = document.createElement("option");
+
             option.value = force.id;
             option.textContent = force.name;
+
             forceSelect.append(option);
         });
     } catch (error) {
-        showMessage(`Force-Daten konnten nicht geladen werden: ${error.message}`);
+        showMessage(
+            `Force-Daten konnten nicht geladen werden: ${error.message}`
+        );
+
         console.error(error);
     }
 }
