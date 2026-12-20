@@ -5,14 +5,13 @@ import {
     getGame
 } from "./api.js";
 
-import {
-    loadGameData
-} from "./data.js";
+import { loadGameData } from "./data.js";
 
 const STORAGE_KEY = "blkout_saved_games";
 const ACTIVE_GAME_KEY = "blkout_active_game";
 
 let gameData = null;
+let keywordCatalog = [];
 let lobbyTimer = null;
 let lobbyLoading = false;
 
@@ -39,15 +38,10 @@ function saveLocalGame(gameData, playerName) {
         savedAt: new Date().toISOString()
     };
 
-    const index = savedGames.findIndex(
-        game => game.code === entry.code
-    );
+    const index = savedGames.findIndex(game => game.code === entry.code);
 
-    if (index >= 0) {
-        savedGames[index] = entry;
-    } else {
-        savedGames.push(entry);
-    }
+    if (index >= 0) savedGames[index] = entry;
+    else savedGames.push(entry);
 
     localStorage.setItem(STORAGE_KEY, JSON.stringify(savedGames));
 }
@@ -60,11 +54,7 @@ function saveActiveGame(gameData, playerName) {
         playerName
     };
 
-    localStorage.setItem(
-        ACTIVE_GAME_KEY,
-        JSON.stringify(activeGame)
-    );
-
+    localStorage.setItem(ACTIVE_GAME_KEY, JSON.stringify(activeGame));
     return activeGame;
 }
 
@@ -74,10 +64,27 @@ function saveActiveGame(gameData, playerName) {
 
 function showMessage(message) {
     const output = document.getElementById("appMessage");
+    if (output) output.textContent = message;
+}
 
-    if (output) {
-        output.textContent = message;
-    }
+// =========================================
+// ELEMENTE ERSTELLEN
+// =========================================
+
+function makeElement(tag, className = "", text = "") {
+    const element = document.createElement(tag);
+
+    if (className) element.className = className;
+    if (text !== undefined && text !== null) element.textContent = text;
+
+    return element;
+}
+
+function makeButton(text, className, callback) {
+    const button = makeElement("button", className, text);
+    button.type = "button";
+    button.addEventListener("click", callback);
+    return button;
 }
 
 // =========================================
@@ -86,38 +93,25 @@ function showMessage(message) {
 
 function showNameModal() {
     return new Promise(resolve => {
-        const overlay = document.createElement("div");
-        overlay.className = "modal-overlay";
+        const overlay = makeElement("div", "modal-overlay");
+        const modal = makeElement("div", "game-modal");
 
-        const modal = document.createElement("div");
-        modal.className = "game-modal";
+        const heading = makeElement("h2", "", "Spielername");
+        const description = makeElement("p", "", "Wie lautet dein Spielername?");
 
-        const heading = document.createElement("h2");
-        heading.textContent = "Spielername";
-
-        const description = document.createElement("p");
-        description.textContent = "Wie lautet dein Spielername?";
-
-        const input = document.createElement("input");
+        const input = makeElement("input", "modal-name-input");
         input.type = "text";
-        input.className = "modal-name-input";
         input.placeholder = "Spielernamen eingeben";
         input.maxLength = 30;
         input.autocomplete = "nickname";
 
-        const submitButton = document.createElement("button");
-        submitButton.className = "btn modal-copy";
-        submitButton.textContent = "Weiter";
-
-        const cancelButton = document.createElement("button");
-        cancelButton.className = "modal-close";
-        cancelButton.textContent = "Abbrechen";
+        const submitButton = makeButton("Weiter", "btn modal-copy", submit);
+        const cancelButton = makeButton("Abbrechen", "modal-close", () => close(null));
 
         let finished = false;
 
         function close(value) {
             if (finished) return;
-
             finished = true;
             overlay.remove();
             resolve(value);
@@ -135,9 +129,6 @@ function showNameModal() {
             close(name);
         }
 
-        submitButton.addEventListener("click", submit);
-        cancelButton.addEventListener("click", () => close(null));
-
         input.addEventListener("keydown", event => {
             if (event.key === "Enter") submit();
             if (event.key === "Escape") close(null);
@@ -147,17 +138,9 @@ function showNameModal() {
             if (event.target === overlay) close(null);
         });
 
-        modal.append(
-            heading,
-            description,
-            input,
-            submitButton,
-            cancelButton
-        );
-
+        modal.append(heading, description, input, submitButton, cancelButton);
         overlay.appendChild(modal);
         document.body.appendChild(overlay);
-
         input.focus();
     });
 }
@@ -171,13 +154,8 @@ function getPreparedPlayerSetup() {
     let forceSelection;
 
     try {
-        preparation = JSON.parse(
-            localStorage.getItem("blkout_preparation")
-        );
-
-        forceSelection = JSON.parse(
-            localStorage.getItem("blkout_prepared_force")
-        );
+        preparation = JSON.parse(localStorage.getItem("blkout_preparation"));
+        forceSelection = JSON.parse(localStorage.getItem("blkout_prepared_force"));
     } catch {
         throw new Error(
             "Die Spielvorbereitung konnte nicht gelesen werden. Bitte beginne erneut."
@@ -191,19 +169,13 @@ function getPreparedPlayerSetup() {
     }
 
     if (preparation.gameMode !== "multiplayer") {
-        throw new Error(
-            "Online-Partien sind derzeit nur im Multiplayer-Modus möglich."
-        );
+        throw new Error("Online-Partien sind derzeit nur im Multiplayer-Modus möglich.");
     }
 
     const groupCount = Number(preparation.groupCount);
     const unitIds = forceSelection.unitIds;
 
-    if (
-        !Number.isInteger(groupCount) ||
-        groupCount < 1 ||
-        groupCount > 20
-    ) {
+    if (!Number.isInteger(groupCount) || groupCount < 1 || groupCount > 20) {
         throw new Error("Die Spielgröße ist ungültig.");
     }
 
@@ -219,9 +191,7 @@ function getPreparedPlayerSetup() {
         unitIds.length !== groupCount ||
         unitIds.some(id => typeof id !== "string" || !id.trim())
     ) {
-        throw new Error(
-            `Bitte wähle genau ${groupCount} Unit Cards aus.`
-        );
+        throw new Error(`Bitte wähle genau ${groupCount} Unit Cards aus.`);
     }
 
     if (new Set(unitIds).size !== unitIds.length) {
@@ -238,99 +208,366 @@ function getPreparedPlayerSetup() {
 }
 
 // =========================================
-// ELEMENTE ERSTELLEN
-// =========================================
-
-function makeElement(tag, className = "", text = "") {
-    const element = document.createElement(tag);
-
-    if (className) element.className = className;
-    if (text !== undefined && text !== null) {
-        element.textContent = text;
-    }
-
-    return element;
-}
-
-function makeButton(text, className, callback) {
-    const button = makeElement("button", className, text);
-    button.type = "button";
-    button.addEventListener("click", callback);
-    return button;
-}
-
-// =========================================
-// LOBBY-KARTEN UND NAMEN
+// KARTEN UND NAMEN FINDEN
 // =========================================
 
 function findForce(forceId) {
-    return gameData?.forces.find(
-        force => force.id === forceId
-    ) || null;
+    return gameData?.forces.find(force => force.id === forceId) || null;
 }
 
-function findUnit(unitId) {
-    for (const force of gameData?.forces || []) {
-        const unit = force.units.find(
-            entry => entry.id === unitId
-        );
+function getForceCard(forceId) {
+    const force = findForce(forceId);
+    const forceEntry = gameData?.catalog?.forces?.find(entry => entry.id === forceId);
 
-        if (unit) return unit;
-    }
+    if (!force || !forceEntry) return null;
 
-    return null;
+    return {
+        ...force,
+        images: forceEntry.images || {}
+    };
 }
 
-function getForceImage(forceId) {
-    const forceEntry = gameData?.catalog?.forces?.find(
-        entry => entry.id === forceId
-    );
-
-    return forceEntry?.images?.front || null;
-}
-
-function getUnitImage(unitId) {
+function getUnitCard(unitId) {
     for (const forceEntry of gameData?.catalog?.forces || []) {
-        const force = gameData.forces.find(
-            entry => entry.id === forceEntry.id
-        );
-
+        const force = gameData.forces.find(entry => entry.id === forceEntry.id);
         if (!force) continue;
 
-        const unitIndex = force.units.findIndex(
-            unit => unit.id === unitId
-        );
-
+        const unitIndex = force.units.findIndex(unit => unit.id === unitId);
         if (unitIndex < 0) continue;
 
         const unitPath = forceEntry.units[unitIndex];
+        const unit = force.units[unitIndex];
+        const images = gameData.catalog.unitImages?.[unitPath] || {};
 
-        return gameData.catalog.unitImages?.[unitPath]?.front || null;
+        return { ...unit, images };
     }
 
     return null;
 }
 
-function addCardPreview(container, imagePath, name) {
-    const card = makeElement("div", "lobby-card");
+// =========================================
+// KEYWORD-KATALOG
+// =========================================
 
-    if (imagePath) {
-        const image = document.createElement("img");
-        image.src = imagePath;
-        image.alt = name;
-        image.loading = "lazy";
-        image.className = "lobby-card-image";
+async function loadKeywordCatalog() {
+    try {
+        const response = await fetch("./catalog/keywords.json");
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
-        image.addEventListener("error", () => {
-            image.remove();
+        const data = await response.json();
+        keywordCatalog = Array.isArray(data.keywords) ? data.keywords : [];
+    } catch (error) {
+        console.warn("Keyword-Katalog konnte nicht geladen werden:", error);
+        keywordCatalog = [];
+    }
+}
+
+function normalizeKeyword(value) {
+    return String(value)
+        .trim()
+        .toLowerCase()
+        .replace(/\s*\([^)]*\)\s*$/, "")
+        .replace(/\s+/g, " ");
+}
+
+function formatKeywordName(value) {
+    return String(value).trim().replace(/\s*\([^)]*\)\s*$/, " (X)");
+}
+
+function findKeywordDefinition(name) {
+    const normalized = normalizeKeyword(name);
+
+    return keywordCatalog.find(keyword =>
+        normalizeKeyword(keyword.name) === normalized ||
+        normalizeKeyword(keyword.id) === normalized
+    ) || null;
+}
+
+function addKeyword(found, value) {
+    if (typeof value !== "string" || !value.trim()) return;
+
+    const originalName = value.trim();
+    const key = normalizeKeyword(originalName);
+
+    if (!key || found.has(key)) return;
+
+    found.set(key, {
+        name: formatKeywordName(originalName),
+        definition: findKeywordDefinition(originalName)
+    });
+}
+
+function collectForceKeywords(force) {
+    const found = new Map();
+
+    if (!Array.isArray(force.armory)) return [];
+
+    force.armory.forEach(weapon => {
+        if (Array.isArray(weapon.keywords)) {
+            weapon.keywords.forEach(value => addKeyword(found, value));
+        }
+    });
+
+    return Array.from(found.values());
+}
+
+function collectUnitKeywords(card) {
+    const found = new Map();
+
+    function scan(value) {
+        if (!value || typeof value !== "object") return;
+
+        if (Array.isArray(value)) {
+            value.forEach(scan);
+            return;
+        }
+
+        Object.entries(value).forEach(([key, child]) => {
+            if ((key === "keywords" || key === "abilities") && Array.isArray(child)) {
+                child.forEach(item => {
+                    if (typeof item === "string") addKeyword(found, item);
+                    else scan(item);
+                });
+            } else if (child && typeof child === "object") {
+                scan(child);
+            }
         });
-
-        card.appendChild(image);
     }
 
-    const label = makeElement("p", "lobby-card-name", name);
-    card.appendChild(label);
+    scan(card);
+    return Array.from(found.values());
+}
 
+// =========================================
+// KEYWORD-ERKLÄRUNGEN ANZEIGEN
+// =========================================
+
+function renderKeywordSection(modal, card, isForceCard = false) {
+    const keywords = isForceCard
+        ? collectForceKeywords(card)
+        : collectUnitKeywords(card);
+
+    if (!keywords.length) return;
+
+    const definitions = keywords.filter(item => {
+        const definition = item.definition;
+
+        return definition &&
+            typeof definition.rule === "string" &&
+            definition.rule.trim() &&
+            definition.definitionStatus !== "pending" &&
+            definition.rule.trim().toLowerCase() !== "keyword";
+    });
+
+    const section = makeElement("section", "keyword-section");
+    section.append(makeElement("h3", "keyword-heading", "Keywords"));
+
+    const list = makeElement("div", "keyword-list");
+    const explanationPanel = makeElement("div", "keyword-explanations");
+    explanationPanel.hidden = true;
+
+    function toggleExplanations() {
+        if (!explanationPanel.children.length) return;
+        explanationPanel.hidden = !explanationPanel.hidden;
+    }
+
+    keywords.forEach(item => {
+        const term = makeElement("span", "keyword-term", item.name);
+
+        term.tabIndex = 0;
+        term.setAttribute("role", "button");
+        term.setAttribute("aria-label", `Erklärungen anzeigen: ${item.name}`);
+        term.addEventListener("click", toggleExplanations);
+
+        term.addEventListener("keydown", event => {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                toggleExplanations();
+            }
+        });
+
+        list.append(term);
+    });
+
+    definitions.forEach(item => {
+        const entry = makeElement("article", "keyword-explanation");
+        const name = makeElement("h4", "keyword-explanation-name", item.name);
+        const text = makeElement("p", "keyword-explanation-text", item.definition.rule);
+
+        name.style.display = "inline";
+        name.style.margin = "0 6px 0 0";
+        text.style.display = "inline";
+
+        entry.append(name, text);
+        explanationPanel.append(entry);
+    });
+
+    section.append(list);
+    modal.append(section);
+
+    if (explanationPanel.children.length) {
+        modal.append(explanationPanel);
+    }
+}
+
+// =========================================
+// KARTEN-MODAL MIT VORDER- UND RÜCKSEITE
+// =========================================
+
+function showLobbyCardModal(card, isForceCard = false) {
+    if (!card?.images?.front) return;
+
+    // Nur ein Kartenmodal gleichzeitig.
+    document.querySelector(".lobby-card-modal-overlay")?.remove();
+
+    const overlay = makeElement("div", "modal-overlay lobby-card-modal-overlay");
+    const modal = makeElement("div", "game-modal card-modal");
+
+    const heading = makeElement("h2", "", card.name || "Karte");
+
+    const closeButton = makeButton("×", "modal-x-close", () => closeModal());
+    closeButton.setAttribute("aria-label", "Schließen");
+
+    const header = makeElement("div", "card-modal-header");
+    header.append(heading, closeButton);
+    modal.append(header);
+
+    const imageWrapper = makeElement("div", "zoom-card-wrapper");
+    const image = document.createElement("img");
+
+    image.src = card.images.front;
+    image.alt = `${card.name} Vorderseite`;
+    image.className = isForceCard
+        ? "zoom-card-image force-card-zoom-image"
+        : "zoom-card-image";
+    image.draggable = false;
+
+    imageWrapper.append(image);
+    modal.append(imageWrapper);
+
+    let currentSide = "front";
+    let startX = null;
+    let startY = null;
+    let closed = false;
+
+    function closeModal() {
+        if (closed) return;
+        closed = true;
+
+        overlay.remove();
+        document.removeEventListener("keydown", handleEscape);
+        observer.disconnect();
+    }
+
+    function changeSide() {
+        const nextSide = currentSide === "front" ? "back" : "front";
+        const nextImage = card.images?.[nextSide];
+
+        if (!nextImage) return;
+
+        currentSide = nextSide;
+
+        image.classList.remove("card-flip-animation");
+        void image.offsetWidth;
+
+        image.src = nextImage;
+        image.alt = `${card.name} ${
+            currentSide === "front" ? "Vorderseite" : "Rückseite"
+        }`;
+
+        image.classList.add("card-flip-animation");
+    }
+
+    image.addEventListener("pointerdown", event => {
+        startX = event.clientX;
+        startY = event.clientY;
+    });
+
+    image.addEventListener("pointerup", event => {
+        if (startX === null || startY === null) return;
+
+        const dx = event.clientX - startX;
+        const dy = event.clientY - startY;
+
+        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+            changeSide();
+        }
+
+        startX = null;
+        startY = null;
+    });
+
+    image.addEventListener("pointercancel", () => {
+        startX = null;
+        startY = null;
+    });
+
+    renderKeywordSection(modal, card, isForceCard);
+
+    overlay.append(modal);
+    document.body.append(overlay);
+
+    overlay.addEventListener("click", event => {
+        if (event.target === overlay) closeModal();
+    });
+
+    function handleEscape(event) {
+        if (event.key === "Escape") closeModal();
+    }
+
+    document.addEventListener("keydown", handleEscape);
+
+    // Entfernt den Escape-Listener auch dann, wenn das Modal anderweitig
+    // aus dem DOM entfernt wird.
+    const observer = new MutationObserver(() => {
+        if (!document.body.contains(overlay)) {
+            document.removeEventListener("keydown", handleEscape);
+            observer.disconnect();
+        }
+    });
+
+    observer.observe(document.body, {
+        childList: true,
+        subtree: true
+    });
+}
+
+// =========================================
+// KARTENVORSCHAU IN DER LOBBY
+// =========================================
+
+function addCardPreview(container, cardData, name, isForceCard = false) {
+    const card = makeElement("div", "lobby-card");
+
+    if (cardData?.images?.front) {
+        const image = document.createElement("img");
+
+        image.src = cardData.images.front;
+        image.alt = `${name} Vorderseite`;
+        image.loading = "lazy";
+        image.className = "lobby-card-image";
+        image.style.cursor = "zoom-in";
+
+        image.addEventListener("click", () => {
+            showLobbyCardModal(cardData, isForceCard);
+        });
+
+        image.addEventListener("error", () => image.remove());
+
+        card.appendChild(image);
+
+        const hint = makeElement("p", "card-image-hint", "Click picture for details");
+
+        hint.style.margin = "5px 0 0";
+        hint.style.fontSize = "11px";
+        hint.style.lineHeight = "1.3";
+        hint.style.color = "var(--text-muted)";
+        hint.style.textAlign = "center";
+
+        card.appendChild(hint);
+    }
+
+    card.appendChild(makeElement("p", "lobby-card-name", name));
     container.appendChild(card);
 }
 
@@ -340,13 +577,10 @@ function addCardPreview(container, imagePath, name) {
 
 function renderPlayerSetup(container, playerKey, playerName, setup) {
     const section = makeElement("section", "panel lobby-player");
-    const heading = makeElement(
-        "h2",
-        "",
-        playerName || `Spieler ${playerKey}`
-    );
 
-    section.appendChild(heading);
+    section.appendChild(
+        makeElement("h2", "", playerName || `Spieler ${playerKey}`)
+    );
 
     if (!setup) {
         section.appendChild(
@@ -364,19 +598,16 @@ function renderPlayerSetup(container, playerKey, playerName, setup) {
     const force = findForce(setup.forceId);
 
     section.appendChild(
-        makeElement(
-            "h3",
-            "lobby-force-name",
-            force?.name || setup.forceId
-        )
+        makeElement("h3", "lobby-force-name", force?.name || setup.forceId)
     );
 
     const forceCards = makeElement("div", "lobby-card-list");
 
     addCardPreview(
         forceCards,
-        getForceImage(setup.forceId),
-        force?.name || setup.forceId
+        getForceCard(setup.forceId),
+        force?.name || setup.forceId,
+        true
     );
 
     section.appendChild(forceCards);
@@ -392,11 +623,11 @@ function renderPlayerSetup(container, playerKey, playerName, setup) {
     const unitCards = makeElement("div", "lobby-card-list");
 
     for (const unitId of setup.unitIds || []) {
-        const unit = findUnit(unitId);
+        const unit = getUnitCard(unitId);
 
         addCardPreview(
             unitCards,
-            getUnitImage(unitId),
+            unit,
             unit?.name || unitId
         );
     }
@@ -406,7 +637,7 @@ function renderPlayerSetup(container, playerKey, playerName, setup) {
 }
 
 // =========================================
-// LOBBY ANZEIGEN
+// LOBBY AKTUALISIERUNG STOPPEN
 // =========================================
 
 function stopLobbyRefresh() {
@@ -415,6 +646,10 @@ function stopLobbyRefresh() {
         lobbyTimer = null;
     }
 }
+
+// =========================================
+// LOBBY ANZEIGEN
+// =========================================
 
 function showLobbyShell(activeGame) {
     stopLobbyRefresh();
@@ -445,13 +680,10 @@ function showLobbyShell(activeGame) {
     lobby.replaceChildren();
 
     const heading = makeElement("h2", "", "BLKOUT Lobby");
-    const intro = makeElement(
-        "p",
-        "lobby-intro",
-        "Deine Partie wurde erstellt."
-    );
+    const intro = makeElement("p", "lobby-intro", "Deine Partie wurde erstellt.");
 
     const codePanel = makeElement("div", "panel lobby-code-panel");
+
     codePanel.appendChild(
         makeElement("p", "lobby-code-label", "SPIELCODE")
     );
@@ -468,8 +700,7 @@ function showLobbyShell(activeGame) {
                 await navigator.clipboard.writeText(activeGame.code);
                 copyButton.textContent = "Spielcode kopiert!";
             } catch {
-                copyButton.textContent =
-                    `Spielcode: ${activeGame.code}`;
+                copyButton.textContent = `Spielcode: ${activeGame.code}`;
             }
         }
     );
@@ -531,10 +762,7 @@ async function refreshLobby(activeGame) {
     lobbyLoading = true;
 
     try {
-        const game = await getGame(
-            activeGame.code,
-            activeGame.token
-        );
+        const game = await getGame(activeGame.code, activeGame.token);
 
         const statusPanel = document.getElementById("lobbyStatus");
         const playersContainer = document.getElementById("lobbyPlayers");
@@ -585,12 +813,7 @@ async function refreshLobby(activeGame) {
 
         playersContainer.replaceChildren();
 
-        renderPlayerSetup(
-            playersContainer,
-            "A",
-            playerA,
-            setupA
-        );
+        renderPlayerSetup(playersContainer, "A", playerA, setupA);
 
         renderPlayerSetup(
             playersContainer,
@@ -624,7 +847,6 @@ const createButton = document.getElementById("createGame");
 
 createButton.addEventListener("click", async () => {
     const playerName = await showNameModal();
-
     if (!playerName) return;
 
     createButton.disabled = true;
@@ -639,7 +861,6 @@ createButton.addEventListener("click", async () => {
         const activeGame = saveActiveGame(result, playerName);
 
         showMessage(`Partie ${result.code} wurde erstellt.`);
-
         showLobbyShell(activeGame);
 
     } catch (error) {
@@ -665,7 +886,6 @@ joinButton.addEventListener("click", async () => {
     }
 
     const playerName = await showNameModal();
-
     if (!playerName) return;
 
     joinButton.disabled = true;
@@ -682,7 +902,6 @@ joinButton.addEventListener("click", async () => {
         gameCodeInput.value = "";
 
         showMessage(`Du bist der Partie ${result.code} beigetreten.`);
-
         showLobbyShell(activeGame);
 
     } catch (error) {
@@ -761,9 +980,7 @@ document.querySelectorAll(".size-option").forEach(button => {
 });
 
 document.getElementById("confirmCustomSize").addEventListener("click", () => {
-    const count = Number(
-        document.getElementById("customGroups").value
-    );
+    const count = Number(document.getElementById("customGroups").value);
 
     if (!Number.isInteger(count) || count < 1 || count > 20) {
         showMessage("Bitte gib eine Anzahl zwischen 1 und 20 ein.");
@@ -826,6 +1043,7 @@ async function initializeApp() {
         await checkAPI();
 
         gameData = await loadGameData();
+        await loadKeywordCatalog();
 
         const activeGame = localStorage.getItem(ACTIVE_GAME_KEY);
 
