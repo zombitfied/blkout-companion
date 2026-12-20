@@ -1,4 +1,3 @@
-
 const API_URL = "https://blkout-api.zombierfied.workers.dev";
 
 // Zentrale Funktion für alle API-Anfragen
@@ -13,7 +12,13 @@ async function request(path, options = {}) {
         headers
     });
 
-    const data = await response.json();
+    let data;
+
+    try {
+        data = await response.json();
+    } catch {
+        throw new Error(`Ungültige Serverantwort (HTTP ${response.status})`);
+    }
 
     if (!response.ok) {
         throw new Error(
@@ -29,19 +34,19 @@ export async function checkAPI() {
     return request("/");
 }
 
-// Neue Partie erstellen
-export async function createGame(playerName) {
+// Neue Partie erstellen und die eigene Spielvorbereitung übergeben
+export async function createGame(playerName, setup) {
     return request("/api/games", {
         method: "POST",
-        body: JSON.stringify({ playerName })
+        body: JSON.stringify({ playerName, setup })
     });
 }
 
-// Einer Partie beitreten
-export async function joinGame(code, playerName) {
+// Einer Partie beitreten und die eigene Spielvorbereitung übergeben
+export async function joinGame(code, playerName, setup) {
     return request(`/api/games/${encodeURIComponent(code)}/join`, {
         method: "POST",
-        body: JSON.stringify({ playerName })
+        body: JSON.stringify({ playerName, setup })
     });
 }
 
@@ -75,4 +80,3 @@ export async function endTurn(code, token) {
         }
     });
 }
-
