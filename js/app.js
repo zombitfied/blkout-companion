@@ -9,11 +9,16 @@ import { loadGameData } from "./data.js";
 
 const STORAGE_KEY = "blkout_saved_games";
 const ACTIVE_GAME_KEY = "blkout_active_game";
+const API_URL = "https://blkout-api.zombierfied.workers.dev";
 
 let gameData = null;
 let keywordCatalog = [];
 let lobbyTimer = null;
 let lobbyLoading = false;
+
+let scenarioDraftId = null;
+let scenarioDraftSpecial = null;
+let scenarioViewedId = null;
 
 // =========================================
 // LOKALE SPIELDATEN
@@ -417,7 +422,6 @@ function renderKeywordSection(modal, card, isForceCard = false) {
 function showLobbyCardModal(card, isForceCard = false) {
     if (!card?.images?.front) return;
 
-    // Nur ein Kartenmodal gleichzeitig.
     document.querySelector(".lobby-card-modal-overlay")?.remove();
 
     const overlay = makeElement("div", "modal-overlay lobby-card-modal-overlay");
@@ -517,8 +521,6 @@ function showLobbyCardModal(card, isForceCard = false) {
 
     document.addEventListener("keydown", handleEscape);
 
-    // Entfernt den Escape-Listener auch dann, wenn das Modal anderweitig
-    // aus dem DOM entfernt wird.
     const observer = new MutationObserver(() => {
         if (!document.body.contains(overlay)) {
             document.removeEventListener("keydown", handleEscape);
@@ -634,6 +636,523 @@ function renderPlayerSetup(container, playerKey, playerName, setup) {
 
     section.appendChild(unitCards);
     container.appendChild(section);
+}
+
+// =========================================
+// SZENARIEN
+// =========================================
+
+const SCENARIOS = [
+    {
+        id: "dockyard_assault",
+        name: "Dockyard Assault",
+        source: "Grundregelwerk",
+        summary: "2x2 ft · 2 Hardpoints · 2 Points of Interest",
+        sections: [
+            ["Aufstellung", "Platziert 2 Points of Interest jeweils 6 Zoll von den Nicht-Deployment-Tischkanten und 12 Zoll von einer Deployment Edge entfernt. Bei größeren Tischen kommen je zusätzlichem Fuß 6 Zoll hinzu. Die Spieler platzieren abwechselnd je einen Hardpoint. Dieser muss mindestens 6 Zoll von POIs, Tischkante und anderem Hardpoint entfernt sein."],
+            ["Deployment", "Beide Spieler würfeln einen D10; bei Gleichstand wird wiederholt. Der höhere Wurf wählt zuerst die Deployment Edge und ist Attacker. Der andere Spieler ist Defender und erhält die gegenüberliegende Kante. Der Attacker darf seine Modelle bis zu 2 Zoll auf den Tisch stellen, danach der Defender. Der Attacker aktiviert in Runde 1 zuerst."],
+            ["Wertung & Sieg", "Je 1 Overrun Point für jede zerstörte gegnerische Unit und wenn man mehr Points of Interest als der Gegner gelockt hat. Ein POI ist gelockt, wenn ein eigenes Modell Sichtlinie hat und innerhalb von 4 Zoll steht, ohne gegnerisches Modell innerhalb von 6 Zoll. Nach dem Initiativewurf gewinnt ein Spieler sofort bei mindestens 2 Punkten Vorsprung. Sonst endet das Spiel nach Runde 5; die meisten Punkte gewinnen."],
+            ["Sonderregeln – Key Terrain", "Ein Modell kann einen Hardpoint mit einer Action in Base-to-Base sichern; der Hardpoint wird danach vom Tisch entfernt. Wer mindestens einen Hardpoint gesichert hat, erhält +1D10 auf Initiative."],
+            ["Sonderregeln – Inside Job", "Der Attacker darf beim Aufstellen einer Unit 1 Control Point ausgeben, um diese Unit bis zu 4 Zoll auf dem Tisch zu platzieren."]
+        ]
+    },
+    {
+        id: "server_defense",
+        name: "Server Defense",
+        source: "Grundregelwerk",
+        summary: "2x2 ft · 2 Hardpoints · 3 Points of Interest",
+        sections: [
+            ["Aufstellung", "Platziert 3 Points of Interest jeweils 6 Zoll von den Nicht-Deployment-Tischkanten und voneinander sowie 12 Zoll von einer Deployment Edge entfernt. Bei größeren Tischen kommen je zusätzlichem Fuß 6 Zoll hinzu. Hardpoints werden wie bei Dockyard Assault abwechselnd platziert: mindestens 6 Zoll Abstand zu POIs, Tischkante und anderem Hardpoint."],
+            ["Deployment", "Wie bei Dockyard Assault: Beide würfeln einen D10. Der höhere Wurf wird Attacker, wählt zuerst die Deployment Edge und stellt zuerst bis zu 2 Zoll auf den Tisch. Danach stellt der Defender auf. Der Attacker aktiviert in Runde 1 zuerst."],
+            ["Wertung & Sieg", "Je 1 Overrun Point für jede zerstörte gegnerische Unit und zusätzlich 1 Punkt pro Runde für jeden eigenen gelockten POI. Diese Punkte bleiben zwischen den Runden erhalten. Ein POI kann mit 3 Successes in einer Shoot Action zerstört werden und kann danach nicht mehr gelockt werden. Ab 3 Punkten Vorsprung nach dem Initiativewurf gewinnt ein Spieler sofort; sonst gewinnt nach Runde 5 der Spieler mit den meisten Punkten."],
+            ["Hardpoints", "Ein gesicherter Hardpoint kann für +1D10 auf den Initiativewurf eingesetzt werden oder ausgegeben werden, um beim Lockdown eines POI einen gegnerischen Blocker zu ignorieren."],
+            ["Defender – Alerted", "Der Defender darf beim Aufstellen einer Unit 1 Control Point ausgeben, um diese Unit bis zu 4 Zoll auf dem Tisch zu platzieren."]
+        ]
+    },
+    {
+        id: "hvt_evac",
+        name: "HVT EVAC",
+        source: "Grundregelwerk",
+        summary: "2x2 ft · 2 Hardpoints · 4 Points of Interest",
+        sections: [
+            ["Aufstellung", "Platziert je einen Point of Interest in die Mitte jedes Tischquadranten. Die Spieler platzieren abwechselnd je einen Hardpoint. Dieser muss mindestens 6 Zoll von POIs, Tischkante und anderem Hardpoint entfernt sein."],
+            ["Deployment", "Beide Spieler würfeln einen D10; bei Gleichstand wird wiederholt. Der höhere Wurf wählt zuerst eine Deployment Edge und stellt seine Modelle innerhalb von 2 Zoll davon auf. Danach stellt der andere Spieler auf. Der Gewinner aktiviert in Runde 1 zuerst."],
+            ["Wertung & Sieg", "Je 1 Overrun Point für jede zerstörte gegnerische Unit und wenn man mehr POIs als der Gegner gelockt hat. Lockdown: eigenes Modell mit Sichtlinie innerhalb von 4 Zoll, kein gegnerisches Modell innerhalb von 6 Zoll. Ab 2 Punkten Vorsprung nach dem Initiativewurf gewinnt ein Spieler sofort; sonst gewinnt nach Runde 5 der Spieler mit den meisten Punkten."],
+            ["Come With Me!", "Nach dem Messen der Overrun Points darf ein Infantry Model in Base-to-Base mit einem POI einen Engaged Token erhalten und sowohl das Modell als auch den POI bis zu 2 Zoll bewegen. Ein POI darf nur einmal pro Operations bewegt werden."],
+            ["Drone Swarms", "Ein Modell kann einen Hardpoint mit einer Action in Base-to-Base sichern; der Hardpoint wird entfernt. Ein gesicherter Hardpoint kann ausgegeben werden, um irgendwo auf dem Tisch einen 25-mm-Token zu platzieren. Alle Infantry-Modelle innerhalb von 2 Zoll führen einen Armor Check aus und erleiden 1 Damage pro D10, der unter ihrem Armor-Wert liegt."]
+        ]
+    },
+    {
+        id: "zero_day",
+        name: "Zero Day",
+        source: "Grundregelwerk",
+        summary: "3x3 ft · keine Hardpoints · 4 Points of Interest",
+        sections: [
+            ["Aufstellung", "Platziert 4 Points of Interest, je einen in der Mitte jedes Tischquadranten. Es werden keine Hardpoints verwendet."],
+            ["Deployment", "Beide Spieler würfeln einen D10; bei Gleichstand wird wiederholt. Der höhere Wurf wählt zuerst eine Deployment Edge und stellt seine Modelle innerhalb von 2 Zoll davon auf. Danach stellt der andere Spieler auf. Der Gewinner aktiviert in Runde 1 zuerst."],
+            ["Wertung & Sieg", "Je 1 Overrun Point für jede zerstörte gegnerische Unit und wenn man mehr POIs gesichert hat. Ein Modell sichert einen POI mit einer Action in Base-to-Base. Der Gegner kann einen bereits gesicherten POI ebenfalls sichern; dadurch wird er für den bisherigen Besitzer wieder ungesichert. Ab 2 Punkten Vorsprung nach dem Initiativewurf gewinnt ein Spieler sofort; sonst gewinnt nach Runde 5 der Spieler mit den meisten Punkten."],
+            ["Jacked In", "Nur ein Modell mit Data Spike darf einen POI sichern. Ein Grunt darf einen POI nur sichern, wenn dafür einer seiner Combat Loads eingesetzt wird."],
+            ["Drop In", "Wer 2 POIs gesichert hat, darf statt einer Activation 3 Control Points ausgeben, um eine Duster Unit innerhalb von 4 Zoll der eigenen Deployment Edge aufzustellen. Die Duster Unit erhält einen Activation Marker, wird der Group hinzugefügt und kommt unter die eigene Kontrolle."]
+        ]
+    },
+    {
+        id: "matched_play",
+        name: "Matched Play Scenario",
+        source: "Supplemental Packet",
+        summary: "2x2 ft bis 3x3 ft · 2 Hardpoints · Quadrantenwertung",
+        sections: [
+            ["Aufstellung", "Die Spieler platzieren abwechselnd 2 Hardpoints. Jeder Hardpoint muss mehr als 4 Zoll von einer Tischkante und einem anderen Hardpoint entfernt sein. Die Quadranten beginnen 6 Zoll von der Kante bei einem 2x2-ft-Tisch beziehungsweise 8 Zoll bei einem 3x3-ft-Tisch."],
+            ["Deployment", "Nach dem Platzieren der Hardpoints würfeln beide Spieler einen D10; Gleichstände werden wiederholt. Der höhere Wurf stellt seine Modelle innerhalb von 4 Zoll einer Tischkante auf, danach stellt der Gegner an der gegenüberliegenden Kante auf. Bis zu eine Unit darf zunächst außerhalb des Tisches bleiben und später infiltrieren. Der Spieler, der zuerst aufgestellt hat, hat in Runde 1 die Initiative."],
+            ["Wertung", "Je 1 Punkt für jede zerstörte gegnerische Unit. Am Spielende würfeln Units, bei denen mehr als 50 % ihrer Modelle zerstört wurden, einen D10: Bei 6+ zählen sie als zerstört. Zusätzlich gibt es 2 Punkte für jeden kontrollierten Quadranten am Ende von Runde 3 und Runde 5."],
+            ["Quadranten kontrollieren", "Der Spieler mit mehr Modellen, die sich vollständig innerhalb eines Quadranten befinden, kontrolliert ihn. Modelle mit Damage Track zählen entsprechend ihrer gesamten Damage-Track-Anzahl als mehrere Modelle."],
+            ["Sieg & Infiltration", "Nach Runde 5 gewinnt der Spieler mit den meisten Punkten. Eine infiltrierende Unit beginnt ihre Activation außerhalb des Tisches und bewegt sich mit ihrer Reposition von der eigenen Deployment Edge auf den Tisch. Danach darf sie eine Action ausführen und kann wegen dieser Bewegung durch Overwatch reagiert werden."]
+        ]
+    }
+];
+
+const MATCHED_SPECIAL_RULES = [
+    {
+        id: "dome_shields",
+        name: "Dome Shields",
+        rule: "Modelle innerhalb von 4 Zoll um einen Hardpoint dürfen durch Shoot Actions und Reactions niemals mit mehr als 1D10 angegriffen werden und erleiden keinen Damage durch Blast Weapons."
+    },
+    {
+        id: "scrambling",
+        name: "Scrambling",
+        rule: "Der Hardpoint wird als Jammer mit 8 Zoll Reichweite behandelt. AI- und Powered-Modelle dürfen innerhalb von 8 Zoll um einen Hardpoint bei einem Skill Check niemals mehr als 1D10 würfeln."
+    },
+    {
+        id: "drone_swarms",
+        name: "Drone Swarms",
+        rule: "Ein Modell in Base-to-Base mit einem Hardpoint kann seine Action verwenden, um einen Drone Swarm anzufordern. Entferne danach den Hardpoint. Platziere einen 25-mm-Marker an beliebiger Stelle auf dem Tisch. Modelle innerhalb von 2 Zoll um den Marker müssen einen Armor Check durchführen und erleiden 1 Damage pro fehlgeschlagenem D10."
+    }
+];
+
+// =========================================
+// SZENARIO-AKTIONEN MIT DEM SERVER
+// =========================================
+
+async function sendScenarioAction(activeGame, endpoint, payload = {}) {
+    const response = await fetch(
+        `${API_URL}/api/games/${encodeURIComponent(activeGame.code)}/${endpoint}`,
+        {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${activeGame.token}`
+            },
+            body: JSON.stringify(payload)
+        }
+    );
+
+    let result;
+
+    try {
+        result = await response.json();
+    } catch {
+        throw new Error(`Ungültige Serverantwort (HTTP ${response.status})`);
+    }
+
+    if (!response.ok) {
+        throw new Error(result.error || result.message || `HTTP ${response.status}`);
+    }
+
+    return result;
+}
+
+// =========================================
+// SZENARIODETAILS ANZEIGEN
+// =========================================
+
+function showScenarioDetails(container, scenario, specialRuleId = null) {
+    container.replaceChildren();
+
+    container.appendChild(makeElement("h3", "", scenario.name));
+
+    container.appendChild(
+        makeElement(
+            "p",
+            "scenario-source",
+            `${scenario.source} · ${scenario.summary}`
+        )
+    );
+
+    scenario.sections.forEach(([heading, body]) => {
+        const section = makeElement("div", "scenario-rule");
+
+        section.append(
+            makeElement("h4", "", heading),
+            makeElement("p", "", body)
+        );
+
+        container.appendChild(section);
+    });
+
+    if (scenario.id === "matched_play") {
+        container.appendChild(
+            makeElement("h3", "", "Wählbare Sonderregeln")
+        );
+
+        MATCHED_SPECIAL_RULES.forEach(rule => {
+            const article = makeElement("div", "scenario-rule");
+
+            article.append(
+                makeElement("h4", "", rule.name),
+                makeElement("p", "", rule.rule)
+            );
+
+            if (rule.id === specialRuleId) {
+                article.style.borderColor = "var(--accent, #d95f45)";
+                article.appendChild(
+                    makeElement(
+                        "p",
+                        "scenario-selected-label",
+                        "Für diese Partie ausgewählt"
+                    )
+                );
+            }
+
+            container.appendChild(article);
+        });
+    }
+}
+
+// =========================================
+// SZENARIOAUSWAHL UND BESTÄTIGUNG
+// =========================================
+
+function renderScenarioPanel(container, game, activeGame) {
+    if (!game.players?.B) return;
+
+    const player = game.yourPlayer || activeGame.player;
+    const isCreator = player === "A";
+    const current = game.state?.scenario || null;
+
+    const selected = current
+        ? SCENARIOS.find(item => item.id === current.id)
+        : null;
+
+    const panel = makeElement("section", "panel scenario-panel");
+
+    panel.appendChild(makeElement("h2", "", "Szenarioauswahl"));
+
+    panel.appendChild(
+        makeElement(
+            "p",
+            "lobby-intro",
+            isCreator
+                ? "Du bist Spieler A und bestimmst das Szenario. Spieler B muss deine Auswahl anschließend bestätigen."
+                : "Spieler A wählt das Szenario. Du kannst alle Regeln einsehen und musst die Auswahl bestätigen."
+        )
+    );
+
+    const details = makeElement("div", "scenario-details");
+
+    if (isCreator) {
+        const choices = makeElement("div", "scenario-choice-list");
+
+        let draftId = scenarioDraftId || current?.id || "";
+        let draftSpecial = scenarioDraftSpecial || current?.specialRuleId || "";
+
+        const specialWrap = makeElement("div", "scenario-special-choice");
+
+        SCENARIOS.forEach(scenario => {
+            const button = makeButton(
+                scenario.name,
+                "modal-close scenario-choice",
+                () => {
+                    draftId = scenario.id;
+                    scenarioDraftId = draftId;
+
+                    choices.querySelectorAll("button").forEach(item => {
+                        item.classList.remove("active");
+                    });
+
+                    button.classList.add("active");
+
+                    specialWrap.hidden = scenario.id !== "matched_play";
+
+                    showScenarioDetails(
+                        details,
+                        scenario,
+                        draftSpecial
+                    );
+                }
+            );
+
+            button.classList.toggle("active", scenario.id === draftId);
+            choices.appendChild(button);
+        });
+
+        panel.appendChild(choices);
+
+        specialWrap.hidden = draftId !== "matched_play";
+
+        specialWrap.appendChild(
+            makeElement("h3", "", "Matched Play – Sonderregel")
+        );
+
+        const specialSelect = document.createElement("select");
+        specialSelect.className = "modal-name-input";
+        specialSelect.setAttribute(
+            "aria-label",
+            "Matched-Play-Sonderregel auswählen"
+        );
+
+        specialSelect.appendChild(
+            new Option("Sonderregel auswählen ...", "")
+        );
+
+        MATCHED_SPECIAL_RULES.forEach(rule => {
+            specialSelect.appendChild(
+                new Option(rule.name, rule.id)
+            );
+        });
+
+        specialSelect.value = draftSpecial;
+
+        specialSelect.addEventListener("change", () => {
+            draftSpecial = specialSelect.value;
+            scenarioDraftSpecial = draftSpecial;
+
+            const scenario = SCENARIOS.find(item => item.id === draftId);
+
+            if (scenario) {
+                showScenarioDetails(details, scenario, draftSpecial);
+            }
+        });
+
+        specialWrap.appendChild(specialSelect);
+        panel.appendChild(specialWrap);
+
+        const saveButton = makeButton(
+            current ? "Szenarioauswahl aktualisieren" : "Szenario festlegen",
+            "btn",
+            async () => {
+                if (!draftId) {
+                    showMessage("Bitte wähle ein Szenario aus.");
+                    return;
+                }
+
+                if (draftId === "matched_play" && !draftSpecial) {
+                    showMessage(
+                        "Bitte wähle auch eine Matched-Play-Sonderregel aus."
+                    );
+                    return;
+                }
+
+                saveButton.disabled = true;
+
+                try {
+                    await sendScenarioAction(activeGame, "scenario", {
+                        scenarioId: draftId,
+                        specialRuleId: draftId === "matched_play"
+                            ? draftSpecial
+                            : null
+                    });
+
+                    scenarioDraftId = null;
+                    scenarioDraftSpecial = null;
+
+                    showMessage(
+                        "Szenario gespeichert. Spieler B muss die Auswahl bestätigen."
+                    );
+
+                    await refreshLobby(activeGame);
+
+                } catch (error) {
+                    showMessage(
+                        `Szenario konnte nicht gespeichert werden: ${error.message}`
+                    );
+                } finally {
+                    saveButton.disabled = false;
+                }
+            }
+        );
+
+        panel.appendChild(saveButton);
+
+        if (draftId) {
+            const draftScenario = SCENARIOS.find(item => item.id === draftId);
+
+            if (draftScenario) {
+                showScenarioDetails(details, draftScenario, draftSpecial);
+            }
+        } else {
+            showScenarioDetails(details, SCENARIOS[0]);
+        }
+
+        panel.appendChild(details);
+
+        if (current) {
+            panel.appendChild(
+                makeElement(
+                    "p",
+                    current.confirmedByB ? "lobby-ready" : "lobby-waiting",
+                    current.confirmedByB
+                        ? "Spieler B hat das Szenario bestätigt. Die Vorbereitung ist abgeschlossen."
+                        : "Warte auf die Bestätigung von Spieler B."
+                )
+            );
+        }
+
+    } else {
+        if (!selected) {
+            panel.appendChild(
+                makeElement(
+                    "p",
+                    "lobby-waiting",
+                    "Spieler A hat noch kein Szenario ausgewählt."
+                )
+            );
+
+            panel.appendChild(
+                makeElement(
+                    "p",
+                    "",
+                    "Du kannst die Regeln aller Szenarien bereits ansehen, während du auf die Auswahl wartest."
+                )
+            );
+
+            const viewerChoices = makeElement("div", "scenario-choice-list");
+
+            SCENARIOS.forEach(scenario => {
+                const button = makeButton(
+                    scenario.name,
+                    "modal-close scenario-choice",
+                    () => {
+                        viewerChoices.querySelectorAll("button").forEach(item => {
+                            item.classList.remove("active");
+                        });
+
+                        button.classList.add("active");
+
+                        showScenarioDetails(details, scenario);
+                    }
+                );
+
+                viewerChoices.appendChild(button);
+            });
+
+            panel.appendChild(viewerChoices);
+            showScenarioDetails(details, SCENARIOS[0]);
+            panel.appendChild(details);
+
+        } else {
+            panel.appendChild(
+                makeElement("h3", "", "Szenarioregeln ansehen")
+            );
+
+            const viewerChoices = makeElement("div", "scenario-choice-list");
+
+            let viewedScenario =
+                SCENARIOS.find(item => item.id === scenarioViewedId) || selected;
+
+            SCENARIOS.forEach(scenario => {
+                const button = makeButton(
+                    scenario.name,
+                    "modal-close scenario-choice",
+                    () => {
+                        viewedScenario = scenario;
+                        scenarioViewedId = scenario.id;
+
+                        viewerChoices.querySelectorAll("button").forEach(item => {
+                            item.classList.remove("active");
+                        });
+
+                        button.classList.add("active");
+
+                        showScenarioDetails(
+                            details,
+                            scenario,
+                            scenario.id === selected.id
+                                ? current.specialRuleId
+                                : null
+                        );
+                    }
+                );
+
+                button.classList.toggle(
+                    "active",
+                    scenario.id === viewedScenario.id
+                );
+
+                viewerChoices.appendChild(button);
+            });
+
+            panel.appendChild(viewerChoices);
+
+            showScenarioDetails(
+                details,
+                viewedScenario,
+                viewedScenario.id === selected.id
+                    ? current.specialRuleId
+                    : null
+            );
+
+            panel.appendChild(details);
+
+            const selectedSpecial = MATCHED_SPECIAL_RULES.find(
+                rule => rule.id === current.specialRuleId
+            );
+
+            panel.appendChild(
+                makeElement(
+                    "p",
+                    "scenario-selected-label",
+                    `Spieler A hat gewählt: ${selected.name}${
+                        selected.id === "matched_play"
+                            ? " – " + (selectedSpecial?.name || "Sonderregel")
+                            : ""
+                    }`
+                )
+            );
+
+            panel.appendChild(
+                makeElement(
+                    "p",
+                    current.confirmedByB ? "lobby-ready" : "lobby-waiting",
+                    current.confirmedByB
+                        ? "Du hast das Szenario bestätigt."
+                        : "Bitte prüfe die Auswahl von Spieler A und bestätige sie."
+                )
+            );
+
+            if (!current.confirmedByB) {
+                const confirmButton = makeButton(
+                    "Szenario bestätigen",
+                    "btn",
+                    async () => {
+                        confirmButton.disabled = true;
+
+                        try {
+                            await sendScenarioAction(
+                                activeGame,
+                                "scenario/confirm"
+                            );
+
+                            showMessage(
+                                "Szenario bestätigt. Die Vorbereitung ist abgeschlossen."
+                            );
+
+                            await refreshLobby(activeGame);
+
+                        } catch (error) {
+                            showMessage(
+                                `Bestätigung fehlgeschlagen: ${error.message}`
+                            );
+                        } finally {
+                            confirmButton.disabled = false;
+                        }
+                    }
+                );
+
+                panel.appendChild(confirmButton);
+            }
+        }
+    }
+
+    container.appendChild(panel);
 }
 
 // =========================================
@@ -821,6 +1340,8 @@ async function refreshLobby(activeGame) {
             playerB || "Spieler B – wartet noch",
             setupB
         );
+
+        renderScenarioPanel(playersContainer, game, activeGame);
 
     } catch (error) {
         const statusPanel = document.getElementById("lobbyStatus");
