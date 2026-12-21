@@ -694,3 +694,347 @@ select {
     object-fit: contain;
     margin: 0 auto;
 }
+
+
+/* =========================================
+   KOMPAKTE LOBBY UND TAB-NAVIGATION
+========================================= */
+
+.game-lobby > h2 {
+    margin: 8px 0 5px;
+}
+
+.game-lobby > .lobby-intro {
+    margin: 0 0 12px;
+}
+
+.game-lobby .panel {
+    padding: 12px 14px;
+    margin-bottom: 9px;
+}
+
+.lobby-code-panel,
+.lobby-status-panel {
+    padding: 10px 14px !important;
+}
+
+.lobby-code-label {
+    margin: 0 0 5px;
+    line-height: 1.25;
+}
+
+.lobby-game-code {
+    margin: 0 0 8px;
+    font-size: 19px;
+}
+
+.game-lobby .btn,
+.game-lobby .modal-close {
+    min-height: 0;
+    padding: 9px 12px;
+    margin-top: 7px;
+    margin-bottom: 7px;
+    line-height: 1.25;
+}
+
+.game-lobby .lobby-code-panel .btn {
+    margin: 0;
+}
+
+.lobby-status-panel h3 {
+    margin: 0 0 5px;
+}
+
+.lobby-status-panel p {
+    margin: 0;
+}
+
+.lobby-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 80;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 8px 0;
+    margin: 0 0 10px;
+    background: var(--bg-main);
+    border-bottom: 1px solid var(--border);
+}
+
+.lobby-tab {
+    min-width: 0;
+    padding: 10px 5px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-panel);
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: bold;
+    line-height: 1.2;
+    cursor: pointer;
+}
+
+.lobby-tab.active {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #fff;
+}
+
+.lobby-player {
+    padding: 12px !important;
+    margin: 0 !important;
+}
+
+.lobby-player h2 {
+    margin: 0 0 8px;
+    font-size: 18px;
+}
+
+.lobby-force-name {
+    margin: 7px 0 5px;
+    font-size: 16px;
+}
+
+.lobby-unit-heading {
+    margin: 10px 0 5px;
+    font-size: 15px;
+}
+
+.lobby-card-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 8px;
+}
+
+.lobby-card {
+    min-width: 0;
+    margin: 0;
+}
+
+.lobby-card-image {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    max-height: none;
+    object-fit: contain;
+    margin: 0 auto;
+}
+
+.lobby-force-card-image {
+    width: 100%;
+    max-width: 460px;
+}
+
+.lobby-unit-card-image {
+    width: 100%;
+    max-width: 180px;
+}
+
+.lobby-player .lobby-card:has(.lobby-unit-card-image) {
+    width: min(48%, 180px);
+}
+
+.lobby-player .lobby-card:has(.lobby-force-card-image) {
+    width: 100%;
+}
+
+.lobby-card-name {
+    margin: 4px 0 0;
+    font-size: 12px;
+    line-height: 1.25;
+    text-align: center;
+}
+
+.card-image-hint {
+    margin: 3px 0 0 !important;
+    font-size: 10px !important;
+    line-height: 1.2 !important;
+}
+
+.scenario-panel {
+    padding: 12px !important;
+    margin: 0 !important;
+}
+
+.scenario-panel > h2 {
+    margin: 0 0 6px;
+}
+
+.scenario-panel .lobby-intro {
+    margin: 0 0 9px;
+}
+
+.scenario-choice-list {
+    display: grid;
+    gap: 6px;
+    margin: 8px 0;
+}
+
+.scenario-choice-list .scenario-choice {
+    margin: 0;
+    padding: 8px 10px;
+    font-size: 13px;
+}
+
+.scenario-rule {
+    margin: 8px 0;
+    padding: 9px;
+}
+
+.scenario-rule h4 {
+    margin: 0 0 4px;
+    font-size: 14px;
+}
+
+.scenario-rule p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.lobby-start-button {
+    margin-top: 12px !important;
+}
+
+/* =========================================
+   ERSTE SPIELANSICHT
+========================================= */
+
+.gameplay-panel {
+    padding: 14px !important;
+    margin-bottom: 10px !important;
+}
+
+.gameplay-panel > h2 {
+    margin: 0 0 4px;
+}
+
+.gameplay-scenario-name {
+    margin: 0 0 10px !important;
+    color: var(--text-muted);
+}
+
+.gameplay-round {
+    padding: 10px;
+    margin: 8px 0;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--bg-input);
+    font-size: 20px;
+    font-weight: bold;
+    text-align: center;
+}
+
+.gameplay-turn {
+    margin: 8px 0 12px !important;
+    font-weight: bold;
+    text-align: center;
+}
+
+.own-turn {
+    color: #8bd49b !important;
+}
+
+.opponent-turn {
+    color: var(--modal-accent) !important;
+}
+
+.gameplay-score-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.gameplay-score-card {
+    min-width: 0;
+    padding: 10px 6px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--bg-input);
+    text-align: center;
+}
+
+.gameplay-score-card.is-own-score {
+    border-color: var(--accent);
+}
+
+.gameplay-score-name {
+    overflow-wrap: anywhere;
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+.gameplay-score-value {
+    margin-top: 4px;
+    font-size: 28px;
+    font-weight: bold;
+    font-variant-numeric: tabular-nums;
+}
+
+.gameplay-score-controls {
+    margin-top: 14px;
+    text-align: center;
+}
+
+.gameplay-score-controls p {
+    margin: 0 0 7px;
+}
+
+.gameplay-score-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+}
+
+.gameplay-score-button {
+    width: 58px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-input);
+    color: var(--text-main);
+    font-size: 26px;
+    cursor: pointer;
+}
+
+.gameplay-score-button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.gameplay-end-turn {
+    margin-top: 14px !important;
+}
+
+.gameplay-note {
+    margin-top: 10px !important;
+    font-size: 12px !important;
+    line-height: 1.4 !important;
+}
+
+@media (max-width: 480px) {
+    .game-lobby .panel {
+        padding: 11px 12px;
+        margin-bottom: 8px;
+    }
+
+    .lobby-tabs {
+        gap: 4px;
+        padding: 6px 0;
+    }
+
+    .lobby-tab {
+        padding: 9px 3px;
+        font-size: 12px;
+    }
+
+    .lobby-player .lobby-card:has(.lobby-unit-card-image) {
+        width: min(48%, 180px);
+    }
+}
+
