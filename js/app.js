@@ -15,6 +15,7 @@ let gameData = null;
 let keywordCatalog = [];
 let lobbyTimer = null;
 let lobbyLoading = false;
+let activeLobbyTab = "own";
 
 let scenarioDraftId = null;
 let scenarioDraftSpecial = null;
@@ -547,7 +548,9 @@ function addCardPreview(container, cardData, name, isForceCard = false) {
         image.src = cardData.images.front;
         image.alt = `${name} Vorderseite`;
         image.loading = "lazy";
-        image.className = "lobby-card-image";
+        image.className = isForceCard
+            ? "lobby-card-image lobby-force-card-image"
+            : "lobby-card-image lobby-unit-card-image";
         image.style.cursor = "zoom-in";
 
         image.addEventListener("click", () => {
@@ -760,6 +763,158 @@ async function sendScenarioAction(activeGame, endpoint, payload = {}) {
     return result;
 }
 
+// =========================================
+// PARTIE STARTEN UND SPIELSTAND
+// =========================================
+
+async function sendGameAction(activeGame, endpoint, payload = {}, method = "POST") {
+    const response = await fetch(
+        `${API_URL}/api/games/${encodeURIComponent(activeGame.code)}/${endpoint}`,
+        {
+            method,
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${activeGame.token}`
+            },
+            ...(method === "GET" ? {} : { body: JSON.stringify(payload) })
+        }
+    );
+
+    let result;
+    try {
+        result = await response.json();
+    } catch {
+        throw new Error(`Ungültige Serverantwort (HTTP ${response.status})`);
+    }
+
+    if (!response.ok) {
+        throw new Error(result.error || result.message || `HTTP ${response.status}`);
+    }
+
+    return result;
+}
+
+async function startGame(activeGame) {
+    return sendGameAction(activeGame, "start");
+}
+
+async function saveGameplay(activeGame, gameplay) {
+    return sendGameAction(
+        activeGame,
+        "state",
+        { state: { gameplay } },
+        "PUT"
+    );
+}
+
+async function finishTurn(activeGame) {
+    return sendGameAction(activeGame, "end-turn");
+}
+
+function renderGameplayPanel(container, game, activeGame) {
+    const panel = makeElement("section", "panel gameplay-panel");
+    const playerKey = game.yourPlayer || activeGame.player;
+    const opponentKey = playerKey === "A" ? "B" : "A";
+    const ownName = game.players?.[playerKey] || `Spieler ${playerKey}`;
+    const opponentName = game.players?.[opponentKey] || `Spieler ${opponentKey}`;
+    const gameplay = game.state?.gameplay || {};
+    const points = gameplay.victoryPoints || { A: 0, B: 0 };
+    const isYourTurn = game.activePlayer === playerKey;
+
+    panel.appendChild(makeElement("h2", "", "BLKOUT – Partie"));
+    panel.appendChild(makeElement("p", "gameplay-scenario-name",
+        SCENARIOS.find(item => item.id === game.state?.scenario?.id)?.name || "Szenario"));
+
+    const round = makeElement("div", "gameplay-round", `Runde ${game.round || 1}`);
+    panel.appendChild(round);
+
+    const turnStatus = makeElement(
+        "p",
+        isYourTurn ? "gameplay-turn own-turn" : "gameplay-turn opponent-turn",
+        isYourTurn ? "Du bist am Zug." : `${game.players?.[game.activePlayer] || "Gegner"} ist am Zug.`
+    );
+    panel.appendChild(turnStatus);
+
+    const scoreGrid = makeElement("div", "gameplay-score-grid");
+    for (const key of ["A", "B"]) {
+        const name = game.players?.[key] || `Spieler ${key}`;
+        const scoreCard = makeElement("div", `gameplay-score-card${key === playerKey ? " is-own-score" : ""}`);
+        scoreCard.append(
+            makeElement("div", "gameplay-score-name", name),
+            makeElement("div", "gameplay-score-value", String(Number(points[key]) || 0))
+        );
+        scoreGrid.appendChild(scoreCard);
+    }
+    panel.appendChild(scoreGrid);
+
+    const scoreControls = makeElement("div", "gameplay-score-controls");
+    const scoreLabel = makeElement("p", "", "Victory Points – deine Punkte");
+    const scoreButtons = makeElement("div", "gameplay-score-buttons");
+
+    const currentScore = Math.max(0, Number(points[playerKey]) || 0);
+    const minusButton = makeButton("−", "gameplay-score-button", async () => {
+        await updateOwnScore(-1);
+    });
+    const plusButton = makeButton("+", "gameplay-score-button", async () => {
+        await updateOwnScore(1);
+    });
+    minusButton.disabled = !isYourTurn || currentScore <= 0;
+    plusButton.disabled = !isYourTurn;
+
+    async function updateOwnScore(delta) {
+        minusButton.disabled = true;
+        plusButton.disabled = true;
+        const nextGameplay = {
+            ...gameplay,
+            victoryPoints: {
+                A: Math.max(0, Number(points.A) || 0),
+                B: Math.max(0, Number(points.B) || 0)
+            }
+        };
+        nextGameplay.victoryPoints[playerKey] =
+            Math.max(0, currentScore + delta);
+
+        try {
+            await saveGameplay(activeGame, nextGameplay);
+            await refreshLobby(activeGame);
+        } catch (error) {
+            showMessage(`Punkte konnten nicht gespeichert werden: ${error.message}`);
+            minusButton.disabled = false;
+            plusButton.disabled = false;
+        }
+    }
+
+    scoreButtons.append(minusButton, plusButton);
+    scoreControls.append(scoreLabel, scoreButtons);
+    panel.appendChild(scoreControls);
+
+    const endTurnButton = makeButton(
+        isYourTurn ? "Zug beenden" : "Warte auf deinen Zug",
+        "btn gameplay-end-turn",
+        async () => {
+            endTurnButton.disabled = true;
+            try {
+                await finishTurn(activeGame);
+                await refreshLobby(activeGame);
+            } catch (error) {
+                showMessage(`Zug konnte nicht beendet werden: ${error.message}`);
+                endTurnButton.disabled = false;
+            }
+        }
+    );
+    endTurnButton.disabled = !isYourTurn;
+    panel.appendChild(endTurnButton);
+
+    panel.appendChild(makeElement(
+        "p",
+        "gameplay-note",
+        "Dies ist zunächst das Grundgerüst für Runden, Zugwechsel und Victory Points. Aktivierungen und die einzelnen Spielaktionen ergänzen wir anschließend."
+    ));
+
+    container.replaceChildren(panel);
+}
+
+// =========================================
 // =========================================
 // SZENARIODETAILS ANZEIGEN
 // =========================================
@@ -1172,6 +1327,7 @@ function stopLobbyRefresh() {
 
 function showLobbyShell(activeGame) {
     stopLobbyRefresh();
+    activeLobbyTab = "own";
 
     const panels = [
         "modePanel",
@@ -1229,8 +1385,15 @@ function showLobbyShell(activeGame) {
     const statusPanel = makeElement("div", "panel lobby-status-panel");
     statusPanel.id = "lobbyStatus";
 
+    const tabBar = makeElement("nav", "lobby-tabs");
+    tabBar.id = "lobbyTabs";
+
     const playersContainer = makeElement("div", "lobby-players");
     playersContainer.id = "lobbyPlayers";
+
+    const gameplayContainer = makeElement("div", "lobby-gameplay");
+    gameplayContainer.id = "lobbyGameplay";
+    gameplayContainer.hidden = true;
 
     const refreshButton = makeButton(
         "Lobby aktualisieren",
@@ -1256,7 +1419,9 @@ function showLobbyShell(activeGame) {
         intro,
         codePanel,
         statusPanel,
+        tabBar,
         playersContainer,
+        gameplayContainer,
         refreshButton,
         leaveButton
     );
@@ -1285,63 +1450,102 @@ async function refreshLobby(activeGame) {
 
         const statusPanel = document.getElementById("lobbyStatus");
         const playersContainer = document.getElementById("lobbyPlayers");
+        const tabBar = document.getElementById("lobbyTabs");
+        const gameplayContainer = document.getElementById("lobbyGameplay");
 
-        if (!statusPanel || !playersContainer) return;
+        if (!statusPanel || !playersContainer || !tabBar || !gameplayContainer) return;
 
         const playerA = game.players?.A || "Spieler A";
         const playerB = game.players?.B || null;
-
         const setupA = game.state?.players?.A || null;
         const setupB = game.state?.players?.B || null;
+        const ownKey = game.yourPlayer || activeGame.player;
+        const opponentKey = ownKey === "A" ? "B" : "A";
+        const isStarted = game.status === "started";
 
         statusPanel.replaceChildren();
 
-        if (playerB) {
-            statusPanel.appendChild(
-                makeElement(
-                    "h3",
-                    "lobby-ready",
-                    "Beide Spieler sind beigetreten!"
-                )
-            );
+        if (isStarted) {
+            statusPanel.appendChild(makeElement("h3", "lobby-ready", "Die Partie läuft!"));
+            statusPanel.appendChild(makeElement("p", "", "Spielstand und Zugreihenfolge werden synchronisiert."));
+            tabBar.hidden = true;
+            playersContainer.hidden = true;
+            gameplayContainer.hidden = false;
+            renderGameplayPanel(gameplayContainer, game, activeGame);
+            return;
+        }
 
-            statusPanel.appendChild(
-                makeElement(
-                    "p",
-                    "",
-                    "Die Aufstellungen beider Spieler sind geladen."
-                )
+        gameplayContainer.hidden = true;
+        tabBar.hidden = false;
+        playersContainer.hidden = false;
+
+        if (playerB) {
+            statusPanel.append(
+                makeElement("h3", "lobby-ready", "Beide Spieler sind beigetreten!"),
+                makeElement("p", "", "Die Aufstellungen beider Spieler sind geladen.")
             );
         } else {
-            statusPanel.appendChild(
-                makeElement(
-                    "h3",
-                    "lobby-waiting",
-                    "Warte auf Spieler B ..."
-                )
-            );
-
-            statusPanel.appendChild(
-                makeElement(
-                    "p",
-                    "",
-                    "Teile den Spielcode mit deinem Mitspieler."
-                )
+            statusPanel.append(
+                makeElement("h3", "lobby-waiting", "Warte auf Spieler B ..."),
+                makeElement("p", "", "Teile den Spielcode mit deinem Mitspieler.")
             );
         }
 
+        if (game.state?.scenario?.confirmedByB) {
+            statusPanel.appendChild(
+                makeElement("p", "lobby-ready", "Szenario bestätigt – die Partie kann gestartet werden.")
+            );
+            const startButton = makeButton(
+                "Partie starten",
+                "btn lobby-start-button",
+                async () => {
+                    startButton.disabled = true;
+                    try {
+                        await startGame(activeGame);
+                        showMessage("Die Partie wurde gestartet.");
+                        await refreshLobby(activeGame);
+                    } catch (error) {
+                        showMessage(`Partie konnte nicht gestartet werden: ${error.message}`);
+                        startButton.disabled = false;
+                    }
+                }
+            );
+            statusPanel.appendChild(startButton);
+        }
+
+        const tabs = [
+            { id: "own", label: "Eigene Force" },
+            { id: "opponent", label: "Gegner" },
+            { id: "scenario", label: "Szenario" }
+        ];
+
+        tabBar.replaceChildren();
+        tabs.forEach(tab => {
+            const button = makeButton(
+                tab.label,
+                `lobby-tab${activeLobbyTab === tab.id ? " active" : ""}`,
+                () => {
+                    activeLobbyTab = tab.id;
+                    refreshLobby(activeGame);
+                }
+            );
+            button.setAttribute("aria-pressed", String(activeLobbyTab === tab.id));
+            tabBar.appendChild(button);
+        });
+
         playersContainer.replaceChildren();
 
-        renderPlayerSetup(playersContainer, "A", playerA, setupA);
-
-        renderPlayerSetup(
-            playersContainer,
-            "B",
-            playerB || "Spieler B – wartet noch",
-            setupB
-        );
-
-        renderScenarioPanel(playersContainer, game, activeGame);
+        if (activeLobbyTab === "own") {
+            const ownSetup = ownKey === "A" ? setupA : setupB;
+            const ownName = ownKey === "A" ? playerA : (playerB || "Spieler B – wartet noch");
+            renderPlayerSetup(playersContainer, ownKey, ownName, ownSetup);
+        } else if (activeLobbyTab === "opponent") {
+            const opponentSetup = opponentKey === "A" ? setupA : setupB;
+            const opponentName = opponentKey === "A" ? playerA : (playerB || "Spieler B – wartet noch");
+            renderPlayerSetup(playersContainer, opponentKey, opponentName, opponentSetup);
+        } else {
+            renderScenarioPanel(playersContainer, game, activeGame);
+        }
 
     } catch (error) {
         const statusPanel = document.getElementById("lobbyStatus");
@@ -1594,3 +1798,4 @@ async function initializeApp() {
 }
 
 initializeApp();
+
