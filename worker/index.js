@@ -351,7 +351,7 @@ export default {
             // =====================================
 
             const gameMatch = path.match(
-                /^\/api\/games\/([A-Z0-9]+)(?:\/(state|end-turn))?$/
+                /^\/api\/games\/([A-Z0-9]+)(?:\/(state|end-turn|scenario|scenario\/confirm))?$/
             );
 
             if (!gameMatch) {
@@ -377,6 +377,118 @@ export default {
                 return response({
                     error: "Invalid access token"
                 }, 401);
+            }
+
+            // =====================================
+            // SZENARIO DURCH SPIELER A FESTLEGEN
+            // =====================================
+
+            if (request.method === "POST" && action === "scenario") {
+                if (player !== "A") {
+                    return response({
+                        error: "Only Player A may choose the scenario"
+                    }, 403);
+                }
+
+                if (!game.players.B) {
+                    return response({
+                        error: "Player B must join before choosing a scenario"
+                    }, 409);
+                }
+
+                const body = await readBody(request);
+
+                const validScenarios = [
+                    "dockyard_assault",
+                    "server_defense",
+                    "hvt_evac",
+                    "zero_day",
+                    "matched_play"
+                ];
+
+                const validSpecialRules = [
+                    "dome_shields",
+                    "scrambling",
+                    "drone_swarms"
+                ];
+
+                if (!validScenarios.includes(body.scenarioId)) {
+                    return response({
+                        error: "Invalid scenario selection"
+                    }, 400);
+                }
+
+                if (
+                    body.scenarioId === "matched_play" &&
+                    !validSpecialRules.includes(body.specialRuleId)
+                ) {
+                    return response({
+                        error: "A Matched Play special rule must be selected"
+                    }, 400);
+                }
+
+                if (
+                    body.scenarioId !== "matched_play" &&
+                    body.specialRuleId != null
+                ) {
+                    return response({
+                        error: "This scenario does not use a Matched Play special rule"
+                    }, 400);
+                }
+
+                game.state = game.state || {};
+
+                game.state.scenario = {
+                    id: body.scenarioId,
+                    specialRuleId: body.scenarioId === "matched_play"
+                        ? body.specialRuleId
+                        : null,
+                    selectedBy: "A",
+                    confirmedByB: false,
+                    selectedAt: new Date().toISOString(),
+                    confirmedAt: null
+                };
+
+                game.updatedAt = new Date().toISOString();
+                await saveGame(env, code, game);
+
+                return response({
+                    success: true,
+                    message: "Scenario saved. Waiting for Player B confirmation.",
+                    scenario: game.state.scenario
+                });
+            }
+
+            // =====================================
+            // SZENARIO DURCH SPIELER B BESTÄTIGEN
+            // =====================================
+
+            if (request.method === "POST" && action === "scenario/confirm") {
+                if (player !== "B") {
+                    return response({
+                        error: "Only Player B may confirm the scenario"
+                    }, 403);
+                }
+
+                const scenario = game.state?.scenario;
+
+                if (!scenario?.id) {
+                    return response({
+                        error: "Player A has not selected a scenario yet"
+                    }, 409);
+                }
+
+                scenario.confirmedByB = true;
+                scenario.confirmedAt = new Date().toISOString();
+
+                game.updatedAt = new Date().toISOString();
+                await saveGame(env, code, game);
+
+                return response({
+                    success: true,
+                    message: "Scenario confirmed",
+                    scenario
+                });
             }
 
             // =====================================
@@ -436,14 +548,18 @@ export default {
                     ...body.state
                 };
 
-                // Die Aufstellungen dürfen nicht durch einen
-                // späteren Spielstand überschrieben werden.
+                // Die Aufstellungen und Szenarioauswahl dürfen
+                // nicht durch einen späteren Spielstand überschrieben werden.
                 if (currentState.preparation !== undefined) {
                     game.state.preparation = currentState.preparation;
                 }
 
                 if (currentState.players !== undefined) {
                     game.state.players = currentState.players;
+                }
+
+                if (currentState.scenario !== undefined) {
+                    game.state.scenario = currentState.scenario;
                 }
 
                 game.updatedAt = new Date().toISOString();
