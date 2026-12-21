@@ -351,7 +351,7 @@ export default {
             // =====================================
 
             const gameMatch = path.match(
-                /^\/api\/games\/([A-Z0-9]+)(?:\/(state|end-turn|scenario|scenario\/confirm))?$/
+                /^\/api\/games\/([A-Z0-9]+)(?:\/(state|end-turn|scenario|scenario\/confirm|start))?$/
             );
 
             if (!gameMatch) {
@@ -492,6 +492,46 @@ export default {
             }
 
             // =====================================
+            // PARTIE STARTEN
+            // =====================================
+
+            if (request.method === "POST" && action === "start") {
+                if (!game.players.B) {
+                    return response({
+                        error: "Player B must join before the game can start"
+                    }, 409);
+                }
+
+                if (!game.state?.scenario?.confirmedByB) {
+                    return response({
+                        error: "The scenario must be confirmed before the game can start"
+                    }, 409);
+                }
+
+                if (game.status !== "started") {
+                    game.status = "started";
+                    game.round = 1;
+                    game.activePlayer = "A";
+                    game.state.gameplay = {
+                        victoryPoints: { A: 0, B: 0 },
+                        startedAt: new Date().toISOString()
+                    };
+                    game.startedAt = new Date().toISOString();
+                    game.updatedAt = new Date().toISOString();
+                    await saveGame(env, code, game);
+                }
+
+                return response({
+                    success: true,
+                    message: "Game started",
+                    status: game.status,
+                    round: game.round,
+                    activePlayer: game.activePlayer,
+                    gameplay: game.state.gameplay
+                });
+            }
+
+            // =====================================
             // PARTIE ABRUFEN
             // =====================================
 
@@ -519,6 +559,12 @@ export default {
             // =====================================
 
             if (request.method === "PUT" && action === "state") {
+                if (game.status !== "started") {
+                    return response({
+                        error: "The game has not started yet"
+                    }, 409);
+                }
+
                 if (game.activePlayer !== player) {
                     return response({
                         error: "It is not your turn",
@@ -578,6 +624,12 @@ export default {
             // =====================================
 
             if (request.method === "POST" && action === "end-turn") {
+                if (game.status !== "started") {
+                    return response({
+                        error: "The game has not started yet"
+                    }, 409);
+                }
+
                 if (game.activePlayer !== player) {
                     return response({
                         error: "It is not your turn"
@@ -615,3 +667,4 @@ export default {
         }
     }
 };
+
