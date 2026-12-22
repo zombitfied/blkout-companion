@@ -351,7 +351,7 @@ export default {
             // =====================================
 
             const gameMatch = path.match(
-                /^\/api\/games\/([A-Z0-9]+)(?:\/(state|end-turn|scenario|scenario\/confirm|start))?$/
+                /^\/api\/games\/([A-Z0-9]+)(?:\/(state|end-turn|scenario|scenario\/confirm|scenario\/ready|start))?$/
             );
 
             if (!gameMatch) {
@@ -445,8 +445,10 @@ export default {
                         : null,
                     selectedBy: "A",
                     confirmedByB: false,
-                    selectedAt: new Date().toISOString(),
-                    confirmedAt: null
+                    confirmedAt: null,
+                    readyByB: false,
+                    readyAt: null,
+                    selectedAt: new Date().toISOString()
                 };
 
                 game.updatedAt = new Date().toISOString();
@@ -492,10 +494,47 @@ export default {
             }
 
             // =====================================
+            // SPIELER B BESTÄTIGT SPIELBEREITSCHAFT
+            // =====================================
+
+            if (request.method === "POST" && action === "scenario/ready") {
+                if (player !== "B") {
+                    return response({
+                        error: "Only Player B may confirm readiness"
+                    }, 403);
+                }
+
+                const scenario = game.state?.scenario;
+
+                if (!scenario?.id || !scenario.confirmedByB) {
+                    return response({
+                        error: "The scenario must be confirmed before readiness"
+                    }, 409);
+                }
+
+                scenario.readyByB = true;
+                scenario.readyAt = new Date().toISOString();
+                game.updatedAt = new Date().toISOString();
+                await saveGame(env, code, game);
+
+                return response({
+                    success: true,
+                    message: "Player B is ready",
+                    scenario
+                });
+            }
+
+            // =====================================
             // PARTIE STARTEN
             // =====================================
 
             if (request.method === "POST" && action === "start") {
+                if (player !== "A") {
+                    return response({
+                        error: "Only Player A may start the game"
+                    }, 403);
+                }
+
                 if (!game.players.B) {
                     return response({
                         error: "Player B must join before the game can start"
@@ -505,6 +544,12 @@ export default {
                 if (!game.state?.scenario?.confirmedByB) {
                     return response({
                         error: "The scenario must be confirmed before the game can start"
+                    }, 409);
+                }
+
+                if (!game.state?.scenario?.readyByB) {
+                    return response({
+                        error: "Player B must confirm readiness before the game can start"
                     }, 409);
                 }
 
@@ -667,4 +712,3 @@ export default {
         }
     }
 };
-
