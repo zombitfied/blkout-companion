@@ -1357,30 +1357,29 @@ function showLobbyShell(activeGame) {
     const heading = makeElement("h2", "", "BLKOUT Lobby");
     const intro = makeElement("p", "lobby-intro", "Deine Partie wurde erstellt.");
 
-    const codePanel = makeElement("div", "panel lobby-code-panel");
-
-    codePanel.appendChild(
-        makeElement("p", "lobby-code-label", "SPIELCODE")
-    );
-
-    codePanel.appendChild(
-        makeElement("div", "lobby-game-code", activeGame.code)
-    );
-
     const copyButton = makeButton(
-        "Spielcode kopieren",
-        "btn",
+        `${activeGame.code}  ·  Kopieren`,
+        "btn lobby-code-copy-button",
         async () => {
             try {
                 await navigator.clipboard.writeText(activeGame.code);
-                copyButton.textContent = "Spielcode kopiert!";
+                copyButton.textContent = `${activeGame.code}  ·  Kopiert!`;
             } catch {
-                copyButton.textContent = `Spielcode: ${activeGame.code}`;
+                const fallback = document.createElement("textarea");
+                fallback.value = activeGame.code;
+                fallback.setAttribute("readonly", "");
+                fallback.style.position = "fixed";
+                fallback.style.opacity = "0";
+                document.body.appendChild(fallback);
+                fallback.select();
+                const copied = document.execCommand("copy");
+                fallback.remove();
+                copyButton.textContent = copied
+                    ? `${activeGame.code}  ·  Kopiert!`
+                    : `${activeGame.code}  ·  Bitte manuell kopieren`;
             }
         }
     );
-
-    codePanel.appendChild(copyButton);
 
     const statusPanel = makeElement("div", "panel lobby-status-panel");
     statusPanel.id = "lobbyStatus";
@@ -1417,7 +1416,7 @@ function showLobbyShell(activeGame) {
     lobby.append(
         heading,
         intro,
-        codePanel,
+        copyButton,
         statusPanel,
         tabBar,
         playersContainer,
@@ -1430,10 +1429,9 @@ function showLobbyShell(activeGame) {
 
     refreshLobby(activeGame);
 
-    lobbyTimer = setInterval(
-        () => refreshLobby(activeGame),
-        3000
-    );
+    // Kein automatischer Polling-Refresh: Dropdowns und offene Eingaben
+    // bleiben dadurch stabil. Aktualisiert wird manuell über den Button,
+    // beim Wechsel der Lobby-Tabs oder nach einer eigenen Aktion.
 }
 
 // =========================================
