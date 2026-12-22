@@ -1038,3 +1038,49 @@ select {
     }
 }
 
+
+/* =========================================
+   LOBBY-FEINSCHLIFF
+========================================= */
+
+/* Leere Statuszeile unter dem Header ausblenden. */
+#appMessage:empty {
+    display: none !important;
+}
+
+/* Der Spielcode ist selbst der Kopierbutton, ohne zusätzlichen Kasten. */
+.game-lobby > .lobby-code-copy-button {
+    display: block;
+    width: 100%;
+    margin: 0 0 9px;
+    padding: 11px 14px;
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    background: var(--bg-panel);
+    color: var(--text-main);
+    font-size: 16px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    text-align: center;
+}
+
+.game-lobby > .lobby-code-copy-button:hover {
+    background: var(--bg-input);
+}
+
+/* Statusmeldungen auf die Größe der Kartenhinweise reduzieren. */
+.lobby-status-panel h3,
+.lobby-status-panel p {
+    font-size: 11px !important;
+    line-height: 1.35;
+    font-weight: normal;
+}
+
+.lobby-status-panel h3 {
+    margin: 0 0 3px;
+}
+
+.lobby-status-panel p {
+    margin: 0 0 2px;
+}
+
