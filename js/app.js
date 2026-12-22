@@ -808,9 +808,21 @@ function renderGameplayPanel(container, game, activeGame) {
             const button = makeButton(
                 tab.label,
                 `lobby-tab${activeGameplayTab === tab.id ? " active" : ""}`,
-                () => {
+                async () => {
                     activeGameplayTab = tab.id;
-                    renderSelectedTab();
+
+                    // Beim Wechsel zum Spielstand immer den aktuellen
+                    // Serverstand laden, damit Zugwechsel erkannt werden.
+                    if (tab.id === "state") {
+                        button.disabled = true;
+                        try {
+                            await refreshLobby(activeGame);
+                        } finally {
+                            button.disabled = false;
+                        }
+                    } else {
+                        renderSelectedTab();
+                    }
                 }
             );
             button.setAttribute("aria-pressed", String(activeGameplayTab === tab.id));
