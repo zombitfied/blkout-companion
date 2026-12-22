@@ -2,7 +2,9 @@ import {
     checkAPI,
     createGame,
     joinGame,
-    getGame
+    getGame,
+    saveGameState,
+    endTurn
 } from "./api.js";
 
 import { loadGameData } from "./data.js";
@@ -16,6 +18,7 @@ let keywordCatalog = [];
 let lobbyTimer = null;
 let lobbyLoading = false;
 let activeLobbyTab = "own";
+let activeGameplayTab = "state";
 
 let scenarioDraftId = null;
 let scenarioDraftSpecial = null;
@@ -764,157 +767,159 @@ async function sendScenarioAction(activeGame, endpoint, payload = {}) {
 }
 
 // =========================================
-// PARTIE STARTEN UND SPIELSTAND
+// SPIELANSICHT UND SPIELSTAND
 // =========================================
 
-async function sendGameAction(activeGame, endpoint, payload = {}, method = "POST") {
-    const response = await fetch(
-        `${API_URL}/api/games/${encodeURIComponent(activeGame.code)}/${endpoint}`,
-        {
-            method,
-            headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${activeGame.token}`
-            },
-            ...(method === "GET" ? {} : { body: JSON.stringify(payload) })
-        }
-    );
-
-    let result;
-    try {
-        result = await response.json();
-    } catch {
-        throw new Error(`Ungültige Serverantwort (HTTP ${response.status})`);
-    }
-
-    if (!response.ok) {
-        throw new Error(result.error || result.message || `HTTP ${response.status}`);
-    }
-
-    return result;
-}
-
-async function startGame(activeGame) {
-    return sendGameAction(activeGame, "start");
+function gameplayStartedLocally(activeGame) {
+    return localStorage.getItem(`blkout_started_${activeGame.code}`) === "true";
 }
 
 async function saveGameplay(activeGame, gameplay) {
-    return sendGameAction(
-        activeGame,
-        "state",
-        { state: { gameplay } },
-        "PUT"
-    );
+    return saveGameState(activeGame.code, activeGame.token, { gameplay });
 }
 
 async function finishTurn(activeGame) {
-    return sendGameAction(activeGame, "end-turn");
+    return endTurn(activeGame.code, activeGame.token);
 }
 
 function renderGameplayPanel(container, game, activeGame) {
-    const panel = makeElement("section", "panel gameplay-panel");
     const playerKey = game.yourPlayer || activeGame.player;
     const opponentKey = playerKey === "A" ? "B" : "A";
+    const ownSetup = game.state?.players?.[playerKey] || null;
+    const opponentSetup = game.state?.players?.[opponentKey] || null;
     const ownName = game.players?.[playerKey] || `Spieler ${playerKey}`;
     const opponentName = game.players?.[opponentKey] || `Spieler ${opponentKey}`;
     const gameplay = game.state?.gameplay || {};
     const points = gameplay.victoryPoints || { A: 0, B: 0 };
     const isYourTurn = game.activePlayer === playerKey;
 
-    panel.appendChild(makeElement("h2", "", "BLKOUT – Partie"));
-    panel.appendChild(makeElement("p", "gameplay-scenario-name",
-        SCENARIOS.find(item => item.id === game.state?.scenario?.id)?.name || "Szenario"));
+    const shell = makeElement("section", "gameplay-shell");
+    const tabs = makeElement("nav", "lobby-tabs gameplay-tabs");
+    const content = makeElement("div", "gameplay-content");
+    const tabItems = [
+        { id: "state", label: "Spielstand" },
+        { id: "forces", label: "Forces" },
+        { id: "scenario", label: "Szenario" }
+    ];
 
-    const round = makeElement("div", "gameplay-round", `Runde ${game.round || 1}`);
-    panel.appendChild(round);
+    function renderSelectedTab() {
+        tabs.replaceChildren();
+        tabItems.forEach(tab => {
+            const button = makeButton(
+                tab.label,
+                `lobby-tab${activeGameplayTab === tab.id ? " active" : ""}`,
+                () => {
+                    activeGameplayTab = tab.id;
+                    renderSelectedTab();
+                }
+            );
+            button.setAttribute("aria-pressed", String(activeGameplayTab === tab.id));
+            tabs.appendChild(button);
+        });
 
-    const turnStatus = makeElement(
-        "p",
-        isYourTurn ? "gameplay-turn own-turn" : "gameplay-turn opponent-turn",
-        isYourTurn ? "Du bist am Zug." : `${game.players?.[game.activePlayer] || "Gegner"} ist am Zug.`
-    );
-    panel.appendChild(turnStatus);
+        content.replaceChildren();
 
-    const scoreGrid = makeElement("div", "gameplay-score-grid");
-    for (const key of ["A", "B"]) {
-        const name = game.players?.[key] || `Spieler ${key}`;
-        const scoreCard = makeElement("div", `gameplay-score-card${key === playerKey ? " is-own-score" : ""}`);
-        scoreCard.append(
-            makeElement("div", "gameplay-score-name", name),
-            makeElement("div", "gameplay-score-value", String(Number(points[key]) || 0))
-        );
-        scoreGrid.appendChild(scoreCard);
-    }
-    panel.appendChild(scoreGrid);
+        if (activeGameplayTab === "state") {
+            const panel = makeElement("section", "panel gameplay-panel");
+            panel.appendChild(makeElement("h2", "", "Spielstand"));
+            panel.appendChild(makeElement("div", "gameplay-round", `Runde ${game.round || 1}`));
+            panel.appendChild(makeElement(
+                "p",
+                isYourTurn ? "gameplay-turn own-turn" : "gameplay-turn opponent-turn",
+                isYourTurn ? "Du bist am Zug." : `${game.players?.[game.activePlayer] || "Gegner"} ist am Zug.`
+            ));
 
-    const scoreControls = makeElement("div", "gameplay-score-controls");
-    const scoreLabel = makeElement("p", "", "Victory Points – deine Punkte");
-    const scoreButtons = makeElement("div", "gameplay-score-buttons");
-
-    const currentScore = Math.max(0, Number(points[playerKey]) || 0);
-    const minusButton = makeButton("−", "gameplay-score-button", async () => {
-        await updateOwnScore(-1);
-    });
-    const plusButton = makeButton("+", "gameplay-score-button", async () => {
-        await updateOwnScore(1);
-    });
-    minusButton.disabled = !isYourTurn || currentScore <= 0;
-    plusButton.disabled = !isYourTurn;
-
-    async function updateOwnScore(delta) {
-        minusButton.disabled = true;
-        plusButton.disabled = true;
-        const nextGameplay = {
-            ...gameplay,
-            victoryPoints: {
-                A: Math.max(0, Number(points.A) || 0),
-                B: Math.max(0, Number(points.B) || 0)
+            const scoreGrid = makeElement("div", "gameplay-score-grid");
+            for (const key of ["A", "B"]) {
+                const card = makeElement("div", `gameplay-score-card${key === playerKey ? " is-own-score" : ""}`);
+                card.append(
+                    makeElement("div", "gameplay-score-name", game.players?.[key] || `Spieler ${key}`),
+                    makeElement("div", "gameplay-score-value", String(Math.max(0, Number(points[key]) || 0)))
+                );
+                scoreGrid.appendChild(card);
             }
-        };
-        nextGameplay.victoryPoints[playerKey] =
-            Math.max(0, currentScore + delta);
+            panel.appendChild(scoreGrid);
 
-        try {
-            await saveGameplay(activeGame, nextGameplay);
-            await refreshLobby(activeGame);
-        } catch (error) {
-            showMessage(`Punkte konnten nicht gespeichert werden: ${error.message}`);
-            minusButton.disabled = false;
-            plusButton.disabled = false;
+            const controls = makeElement("div", "gameplay-score-controls");
+            controls.appendChild(makeElement("p", "", "Victory Points – deine Punkte"));
+            const buttons = makeElement("div", "gameplay-score-buttons");
+            const current = Math.max(0, Number(points[playerKey]) || 0);
+            const minus = makeButton("−", "gameplay-score-button", () => changeScore(-1));
+            const plus = makeButton("+", "gameplay-score-button", () => changeScore(1));
+            minus.disabled = !isYourTurn || current <= 0;
+            plus.disabled = !isYourTurn;
+            buttons.append(minus, plus);
+            controls.appendChild(buttons);
+            panel.appendChild(controls);
+
+            async function changeScore(delta) {
+                minus.disabled = true;
+                plus.disabled = true;
+                const next = {
+                    ...gameplay,
+                    victoryPoints: {
+                        A: Math.max(0, Number(points.A) || 0),
+                        B: Math.max(0, Number(points.B) || 0)
+                    }
+                };
+                next.victoryPoints[playerKey] = Math.max(0, current + delta);
+                try {
+                    await saveGameplay(activeGame, next);
+                    await refreshLobby(activeGame);
+                } catch (error) {
+                    showMessage(`Punkte konnten nicht gespeichert werden: ${error.message}`);
+                    minus.disabled = false;
+                    plus.disabled = false;
+                }
+            }
+
+            const endButton = makeButton(
+                isYourTurn ? "Zug beenden" : "Warte auf deinen Zug",
+                "btn gameplay-end-turn",
+                async () => {
+                    endButton.disabled = true;
+                    try {
+                        await finishTurn(activeGame);
+                        await refreshLobby(activeGame);
+                    } catch (error) {
+                        showMessage(`Zug konnte nicht beendet werden: ${error.message}`);
+                        endButton.disabled = false;
+                    }
+                }
+            );
+            endButton.disabled = !isYourTurn;
+            panel.appendChild(endButton);
+
+            const refresh = makeButton("Aktualisieren", "modal-close gameplay-refresh", async () => {
+                refresh.disabled = true;
+                try { await refreshLobby(activeGame); }
+                finally { refresh.disabled = false; }
+            });
+            panel.appendChild(refresh);
+            panel.appendChild(makeElement("p", "gameplay-note", "Änderungen werden beim Speichern an den Server übertragen. Der andere Spieler sieht sie nach manuellem Aktualisieren."));
+            content.appendChild(panel);
+        } else if (activeGameplayTab === "forces") {
+            const heading = makeElement("h2", "gameplay-section-heading", "Forces");
+            content.appendChild(heading);
+            renderPlayerSetup(content, playerKey, `Deine Force – ${ownName}`, ownSetup);
+            renderPlayerSetup(content, opponentKey, `Gegnerische Force – ${opponentName}`, opponentSetup);
+        } else {
+            const panel = makeElement("section", "panel gameplay-panel gameplay-scenario-panel");
+            const selected = SCENARIOS.find(item => item.id === game.state?.scenario?.id);
+            if (selected) {
+                showScenarioDetails(panel, selected, game.state?.scenario?.specialRuleId || null);
+            } else {
+                panel.appendChild(makeElement("p", "", "Noch kein Szenario ausgewählt."));
+            }
+            content.appendChild(panel);
         }
     }
 
-    scoreButtons.append(minusButton, plusButton);
-    scoreControls.append(scoreLabel, scoreButtons);
-    panel.appendChild(scoreControls);
-
-    const endTurnButton = makeButton(
-        isYourTurn ? "Zug beenden" : "Warte auf deinen Zug",
-        "btn gameplay-end-turn",
-        async () => {
-            endTurnButton.disabled = true;
-            try {
-                await finishTurn(activeGame);
-                await refreshLobby(activeGame);
-            } catch (error) {
-                showMessage(`Zug konnte nicht beendet werden: ${error.message}`);
-                endTurnButton.disabled = false;
-            }
-        }
-    );
-    endTurnButton.disabled = !isYourTurn;
-    panel.appendChild(endTurnButton);
-
-    panel.appendChild(makeElement(
-        "p",
-        "gameplay-note",
-        "Dies ist zunächst das Grundgerüst für Runden, Zugwechsel und Victory Points. Aktivierungen und die einzelnen Spielaktionen ergänzen wir anschließend."
-    ));
-
-    container.replaceChildren(panel);
+    renderSelectedTab();
+    shell.append(tabs, content);
+    container.replaceChildren(shell);
 }
 
-// =========================================
 // =========================================
 // SZENARIODETAILS ANZEIGEN
 // =========================================
@@ -1315,10 +1320,8 @@ function renderScenarioPanel(container, game, activeGame) {
 // =========================================
 
 function stopLobbyRefresh() {
-    if (lobbyTimer) {
-        clearInterval(lobbyTimer);
-        lobbyTimer = null;
-    }
+    // Es gibt bewusst keine automatische Aktualisierung im Hintergrund.
+    lobbyTimer = null;
 }
 
 // =========================================
@@ -1357,29 +1360,30 @@ function showLobbyShell(activeGame) {
     const heading = makeElement("h2", "", "BLKOUT Lobby");
     const intro = makeElement("p", "lobby-intro", "Deine Partie wurde erstellt.");
 
+    const codePanel = makeElement("div", "panel lobby-code-panel");
+
+    codePanel.appendChild(
+        makeElement("p", "lobby-code-label", "SPIELCODE")
+    );
+
+    codePanel.appendChild(
+        makeElement("div", "lobby-game-code", activeGame.code)
+    );
+
     const copyButton = makeButton(
-        `${activeGame.code}  ·  Kopieren`,
-        "btn lobby-code-copy-button",
+        "Spielcode kopieren",
+        "btn",
         async () => {
             try {
                 await navigator.clipboard.writeText(activeGame.code);
-                copyButton.textContent = `${activeGame.code}  ·  Kopiert!`;
+                copyButton.textContent = "Spielcode kopiert!";
             } catch {
-                const fallback = document.createElement("textarea");
-                fallback.value = activeGame.code;
-                fallback.setAttribute("readonly", "");
-                fallback.style.position = "fixed";
-                fallback.style.opacity = "0";
-                document.body.appendChild(fallback);
-                fallback.select();
-                const copied = document.execCommand("copy");
-                fallback.remove();
-                copyButton.textContent = copied
-                    ? `${activeGame.code}  ·  Kopiert!`
-                    : `${activeGame.code}  ·  Bitte manuell kopieren`;
+                copyButton.textContent = `Spielcode: ${activeGame.code}`;
             }
         }
     );
+
+    codePanel.appendChild(copyButton);
 
     const statusPanel = makeElement("div", "panel lobby-status-panel");
     statusPanel.id = "lobbyStatus";
@@ -1416,7 +1420,7 @@ function showLobbyShell(activeGame) {
     lobby.append(
         heading,
         intro,
-        copyButton,
+        codePanel,
         statusPanel,
         tabBar,
         playersContainer,
@@ -1428,10 +1432,6 @@ function showLobbyShell(activeGame) {
     lobby.hidden = false;
 
     refreshLobby(activeGame);
-
-    // Kein automatischer Polling-Refresh: Dropdowns und offene Eingaben
-    // bleiben dadurch stabil. Aktualisiert wird manuell über den Button,
-    // beim Wechsel der Lobby-Tabs oder nach einer eigenen Aktion.
 }
 
 // =========================================
@@ -1489,26 +1489,57 @@ async function refreshLobby(activeGame) {
             );
         }
 
-        if (game.state?.scenario?.confirmedByB) {
-            statusPanel.appendChild(
-                makeElement("p", "lobby-ready", "Szenario bestätigt – die Partie kann gestartet werden.")
-            );
-            const startButton = makeButton(
-                "Partie starten",
-                "btn lobby-start-button",
-                async () => {
-                    startButton.disabled = true;
-                    try {
-                        await startGame(activeGame);
-                        showMessage("Die Partie wurde gestartet.");
-                        await refreshLobby(activeGame);
-                    } catch (error) {
-                        showMessage(`Partie konnte nicht gestartet werden: ${error.message}`);
-                        startButton.disabled = false;
-                    }
+        const scenario = game.state?.scenario;
+        if (scenario?.confirmedByB) {
+            if (scenario.readyByB) {
+                statusPanel.appendChild(
+                    makeElement("p", "lobby-ready", "Spieler B ist bereit. Spieler A kann die Partie starten.")
+                );
+
+                if (ownKey === "A") {
+                    const startButton = makeButton(
+                        "Partie starten",
+                        "btn lobby-start-button",
+                        async () => {
+                            startButton.disabled = true;
+                            try {
+                                await sendScenarioAction(activeGame, "start");
+                                activeGameplayTab = "state";
+                                showMessage("Die Partie wurde gestartet.");
+                                await refreshLobby(activeGame);
+                            } catch (error) {
+                                showMessage(`Partie konnte nicht gestartet werden: ${error.message}`);
+                                startButton.disabled = false;
+                            }
+                        }
+                    );
+                    statusPanel.appendChild(startButton);
                 }
-            );
-            statusPanel.appendChild(startButton);
+            } else if (ownKey === "B") {
+                statusPanel.appendChild(
+                    makeElement("p", "lobby-waiting", "Szenario bestätigt. Gib jetzt dein Okay, dass du spielbereit bist.")
+                );
+                const readyButton = makeButton(
+                    "Ich bin bereit",
+                    "btn lobby-start-button",
+                    async () => {
+                        readyButton.disabled = true;
+                        try {
+                            await sendScenarioAction(activeGame, "scenario/ready");
+                            showMessage("Du hast deine Bereitschaft bestätigt.");
+                            await refreshLobby(activeGame);
+                        } catch (error) {
+                            showMessage(`Bereitschaft konnte nicht bestätigt werden: ${error.message}`);
+                            readyButton.disabled = false;
+                        }
+                    }
+                );
+                statusPanel.appendChild(readyButton);
+            } else {
+                statusPanel.appendChild(
+                    makeElement("p", "lobby-waiting", "Szenario bestätigt. Warte auf die Bereitschaftsbestätigung von Spieler B.")
+                );
+            }
         }
 
         const tabs = [
@@ -1796,4 +1827,3 @@ async function initializeApp() {
 }
 
 initializeApp();
-
