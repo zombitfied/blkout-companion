@@ -15,7 +15,10 @@
   ],
   "specialists": [
     {
-      "name": "Data Spike"
+      "name": "Data Spike",
+      "keywords": [
+        "Data Spike"
+      ]
     },
     {
       "name": "Grenade Launcher",
