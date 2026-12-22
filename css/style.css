@@ -488,7 +488,7 @@ select {
     -webkit-user-drag: none;
 }
 
-/* Force Card: vollständiges Bild zeigen, keinen Text abschneiden. */
+/* Force Card: vollstĆ¤ndiges Bild zeigen, keinen Text abschneiden. */
 .force-card-zoom-image {
     clip-path: inset(4% 5%) !important;
     transform: scale(1.09) !important;
@@ -508,7 +508,7 @@ select {
 }
 
 /* =========================================
-   KEYWORDS UND REGELERKLÄRUNGEN
+   KEYWORDS UND REGELERKLĆ„RUNGEN
 ========================================= */
 
 .keyword-section {
@@ -583,7 +583,7 @@ select {
 }
 
 /* =========================================
-   KARTENÜBERSICHT - NUR VORDERSEITEN
+   KARTENĆBERSICHT - NUR VORDERSEITEN
 ========================================= */
 
 .force-card-sides,
@@ -1038,49 +1038,36 @@ select {
     }
 }
 
-
 /* =========================================
-   LOBBY-FEINSCHLIFF
+   SPIELANSICHT MIT DAUERHAFTEN TABS
 ========================================= */
 
-/* Leere Statuszeile unter dem Header ausblenden. */
-#appMessage:empty {
-    display: none !important;
-}
-
-/* Der Spielcode ist selbst der Kopierbutton, ohne zusätzlichen Kasten. */
-.game-lobby > .lobby-code-copy-button {
-    display: block;
+.gameplay-shell {
     width: 100%;
-    margin: 0 0 9px;
-    padding: 11px 14px;
-    border: 1px solid var(--accent);
-    border-radius: 10px;
-    background: var(--bg-panel);
-    color: var(--text-main);
-    font-size: 16px;
-    font-weight: bold;
-    letter-spacing: 1px;
-    text-align: center;
 }
 
-.game-lobby > .lobby-code-copy-button:hover {
-    background: var(--bg-input);
+.gameplay-tabs {
+    top: 0;
+    margin-top: 2px;
 }
 
-/* Statusmeldungen auf die Größe der Kartenhinweise reduzieren. */
-.lobby-status-panel h3,
-.lobby-status-panel p {
-    font-size: 11px !important;
-    line-height: 1.35;
-    font-weight: normal;
+.gameplay-content {
+    min-width: 0;
 }
 
-.lobby-status-panel h3 {
-    margin: 0 0 3px;
+.gameplay-section-heading {
+    margin: 8px 0;
+    font-size: 18px;
 }
 
-.lobby-status-panel p {
-    margin: 0 0 2px;
+.gameplay-scenario-panel {
+    padding: 12px !important;
 }
 
+.gameplay-scenario-panel > h3:first-child {
+    margin-top: 0;
+}
+
+.gameplay-refresh {
+    margin-top: 8px;
+}
