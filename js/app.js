@@ -648,73 +648,7 @@ function renderPlayerSetup(container, playerKey, playerName, setup) {
 // SZENARIEN
 // =========================================
 
-const SCENARIOS = [
-    {
-        id: "dockyard_assault",
-        name: "Dockyard Assault",
-        source: "Grundregelwerk",
-        summary: "2x2 ft · 2 Hardpoints · 2 Points of Interest",
-        sections: [
-            ["Aufstellung", "Platziert 2 Points of Interest jeweils 6 Zoll von den Nicht-Deployment-Tischkanten und 12 Zoll von einer Deployment Edge entfernt. Bei größeren Tischen kommen je zusätzlichem Fuß 6 Zoll hinzu. Die Spieler platzieren abwechselnd je einen Hardpoint. Dieser muss mindestens 6 Zoll von POIs, Tischkante und anderem Hardpoint entfernt sein."],
-            ["Deployment", "Beide Spieler würfeln einen D10; bei Gleichstand wird wiederholt. Der höhere Wurf wählt zuerst die Deployment Edge und ist Attacker. Der andere Spieler ist Defender und erhält die gegenüberliegende Kante. Der Attacker darf seine Modelle bis zu 2 Zoll auf den Tisch stellen, danach der Defender. Der Attacker aktiviert in Runde 1 zuerst."],
-            ["Wertung & Sieg", "Je 1 Overrun Point für jede zerstörte gegnerische Unit und wenn man mehr Points of Interest als der Gegner gelockt hat. Ein POI ist gelockt, wenn ein eigenes Modell Sichtlinie hat und innerhalb von 4 Zoll steht, ohne gegnerisches Modell innerhalb von 6 Zoll. Nach dem Initiativewurf gewinnt ein Spieler sofort bei mindestens 2 Punkten Vorsprung. Sonst endet das Spiel nach Runde 5; die meisten Punkte gewinnen."],
-            ["Sonderregeln – Key Terrain", "Ein Modell kann einen Hardpoint mit einer Action in Base-to-Base sichern; der Hardpoint wird danach vom Tisch entfernt. Wer mindestens einen Hardpoint gesichert hat, erhält +1D10 auf Initiative."],
-            ["Sonderregeln – Inside Job", "Der Attacker darf beim Aufstellen einer Unit 1 Control Point ausgeben, um diese Unit bis zu 4 Zoll auf dem Tisch zu platzieren."]
-        ]
-    },
-    {
-        id: "server_defense",
-        name: "Server Defense",
-        source: "Grundregelwerk",
-        summary: "2x2 ft · 2 Hardpoints · 3 Points of Interest",
-        sections: [
-            ["Aufstellung", "Platziert 3 Points of Interest jeweils 6 Zoll von den Nicht-Deployment-Tischkanten und voneinander sowie 12 Zoll von einer Deployment Edge entfernt. Bei größeren Tischen kommen je zusätzlichem Fuß 6 Zoll hinzu. Hardpoints werden wie bei Dockyard Assault abwechselnd platziert: mindestens 6 Zoll Abstand zu POIs, Tischkante und anderem Hardpoint."],
-            ["Deployment", "Wie bei Dockyard Assault: Beide würfeln einen D10. Der höhere Wurf wird Attacker, wählt zuerst die Deployment Edge und stellt zuerst bis zu 2 Zoll auf den Tisch. Danach stellt der Defender auf. Der Attacker aktiviert in Runde 1 zuerst."],
-            ["Wertung & Sieg", "Je 1 Overrun Point für jede zerstörte gegnerische Unit und zusätzlich 1 Punkt pro Runde für jeden eigenen gelockten POI. Diese Punkte bleiben zwischen den Runden erhalten. Ein POI kann mit 3 Successes in einer Shoot Action zerstört werden und kann danach nicht mehr gelockt werden. Ab 3 Punkten Vorsprung nach dem Initiativewurf gewinnt ein Spieler sofort; sonst gewinnt nach Runde 5 der Spieler mit den meisten Punkten."],
-            ["Hardpoints", "Ein gesicherter Hardpoint kann für +1D10 auf den Initiativewurf eingesetzt werden oder ausgegeben werden, um beim Lockdown eines POI einen gegnerischen Blocker zu ignorieren."],
-            ["Defender – Alerted", "Der Defender darf beim Aufstellen einer Unit 1 Control Point ausgeben, um diese Unit bis zu 4 Zoll auf dem Tisch zu platzieren."]
-        ]
-    },
-    {
-        id: "hvt_evac",
-        name: "HVT EVAC",
-        source: "Grundregelwerk",
-        summary: "2x2 ft · 2 Hardpoints · 4 Points of Interest",
-        sections: [
-            ["Aufstellung", "Platziert je einen Point of Interest in die Mitte jedes Tischquadranten. Die Spieler platzieren abwechselnd je einen Hardpoint. Dieser muss mindestens 6 Zoll von POIs, Tischkante und anderem Hardpoint entfernt sein."],
-            ["Deployment", "Beide Spieler würfeln einen D10; bei Gleichstand wird wiederholt. Der höhere Wurf wählt zuerst eine Deployment Edge und stellt seine Modelle innerhalb von 2 Zoll davon auf. Danach stellt der andere Spieler auf. Der Gewinner aktiviert in Runde 1 zuerst."],
-            ["Wertung & Sieg", "Je 1 Overrun Point für jede zerstörte gegnerische Unit und wenn man mehr POIs als der Gegner gelockt hat. Lockdown: eigenes Modell mit Sichtlinie innerhalb von 4 Zoll, kein gegnerisches Modell innerhalb von 6 Zoll. Ab 2 Punkten Vorsprung nach dem Initiativewurf gewinnt ein Spieler sofort; sonst gewinnt nach Runde 5 der Spieler mit den meisten Punkten."],
-            ["Come With Me!", "Nach dem Messen der Overrun Points darf ein Infantry Model in Base-to-Base mit einem POI einen Engaged Token erhalten und sowohl das Modell als auch den POI bis zu 2 Zoll bewegen. Ein POI darf nur einmal pro Operations bewegt werden."],
-            ["Drone Swarms", "Ein Modell kann einen Hardpoint mit einer Action in Base-to-Base sichern; der Hardpoint wird entfernt. Ein gesicherter Hardpoint kann ausgegeben werden, um irgendwo auf dem Tisch einen 25-mm-Token zu platzieren. Alle Infantry-Modelle innerhalb von 2 Zoll führen einen Armor Check aus und erleiden 1 Damage pro D10, der unter ihrem Armor-Wert liegt."]
-        ]
-    },
-    {
-        id: "zero_day",
-        name: "Zero Day",
-        source: "Grundregelwerk",
-        summary: "3x3 ft · keine Hardpoints · 4 Points of Interest",
-        sections: [
-            ["Aufstellung", "Platziert 4 Points of Interest, je einen in der Mitte jedes Tischquadranten. Es werden keine Hardpoints verwendet."],
-            ["Deployment", "Beide Spieler würfeln einen D10; bei Gleichstand wird wiederholt. Der höhere Wurf wählt zuerst eine Deployment Edge und stellt seine Modelle innerhalb von 2 Zoll davon auf. Danach stellt der andere Spieler auf. Der Gewinner aktiviert in Runde 1 zuerst."],
-            ["Wertung & Sieg", "Je 1 Overrun Point für jede zerstörte gegnerische Unit und wenn man mehr POIs gesichert hat. Ein Modell sichert einen POI mit einer Action in Base-to-Base. Der Gegner kann einen bereits gesicherten POI ebenfalls sichern; dadurch wird er für den bisherigen Besitzer wieder ungesichert. Ab 2 Punkten Vorsprung nach dem Initiativewurf gewinnt ein Spieler sofort; sonst gewinnt nach Runde 5 der Spieler mit den meisten Punkten."],
-            ["Jacked In", "Nur ein Modell mit Data Spike darf einen POI sichern. Ein Grunt darf einen POI nur sichern, wenn dafür einer seiner Combat Loads eingesetzt wird."],
-            ["Drop In", "Wer 2 POIs gesichert hat, darf statt einer Activation 3 Control Points ausgeben, um eine Duster Unit innerhalb von 4 Zoll der eigenen Deployment Edge aufzustellen. Die Duster Unit erhält einen Activation Marker, wird der Group hinzugefügt und kommt unter die eigene Kontrolle."]
-        ]
-    },
-    {
-        id: "matched_play",
-        name: "Matched Play Scenario",
-        source: "Supplemental Packet",
-        summary: "2x2 ft bis 3x3 ft · 2 Hardpoints · Quadrantenwertung",
-        sections: [
-            ["Aufstellung", "Die Spieler platzieren abwechselnd 2 Hardpoints. Jeder Hardpoint muss mehr als 4 Zoll von einer Tischkante und einem anderen Hardpoint entfernt sein. Die Quadranten beginnen 6 Zoll von der Kante bei einem 2x2-ft-Tisch beziehungsweise 8 Zoll bei einem 3x3-ft-Tisch."],
-            ["Deployment", "Nach dem Platzieren der Hardpoints würfeln beide Spieler einen D10; Gleichstände werden wiederholt. Der höhere Wurf stellt seine Modelle innerhalb von 4 Zoll einer Tischkante auf, danach stellt der Gegner an der gegenüberliegenden Kante auf. Bis zu eine Unit darf zunächst außerhalb des Tisches bleiben und später infiltrieren. Der Spieler, der zuerst aufgestellt hat, hat in Runde 1 die Initiative."],
-            ["Wertung", "Je 1 Punkt für jede zerstörte gegnerische Unit. Am Spielende würfeln Units, bei denen mehr als 50 % ihrer Modelle zerstört wurden, einen D10: Bei 6+ zählen sie als zerstört. Zusätzlich gibt es 2 Punkte für jeden kontrollierten Quadranten am Ende von Runde 3 und Runde 5."],
-            ["Quadranten kontrollieren", "Der Spieler mit mehr Modellen, die sich vollständig innerhalb eines Quadranten befinden, kontrolliert ihn. Modelle mit Damage Track zählen entsprechend ihrer gesamten Damage-Track-Anzahl als mehrere Modelle."],
-            ["Sieg & Infiltration", "Nach Runde 5 gewinnt der Spieler mit den meisten Punkten. Eine infiltrierende Unit beginnt ihre Activation außerhalb des Tisches und bewegt sich mit ihrer Reposition von der eigenen Deployment Edge auf den Tisch. Danach darf sie eine Action ausführen und kann wegen dieser Bewegung durch Overwatch reagiert werden."]
-        ]
-    }
-];
+let SCENARIOS = [];
 
 const MATCHED_SPECIAL_RULES = [
     {
@@ -930,6 +864,137 @@ function renderGameplayPanel(container, game, activeGame) {
     renderSelectedTab();
     shell.append(tabs, content);
     container.replaceChildren(shell);
+}
+
+// =========================================
+// SZENARIODATEN AUS JSON LADEN
+// =========================================
+
+function standardScenarioToViewModel(scenario, sourceTitle = "Grundregelwerk") {
+    const setup = scenario.setup || {};
+    const poi = setup.pointsOfInterest || {};
+    const hardpoints = setup.hardpoints || {};
+    const pregame = scenario.pregame || {};
+    const scoring = scenario.scoring || {};
+    const objective = scoring.objective || {};
+    const win = scenario.winConditions || {};
+    const initiative = scenario.initiative || {};
+
+    const table = scenario.tableSize
+        ? `${scenario.tableSize.widthFeet}x${scenario.tableSize.heightFeet} ft`
+        : "Tischgröße laut Szenario";
+    const summary = `${table} · ${hardpoints.count ?? 0} Hardpoints · ${poi.count ?? 0} Points of Interest`;
+    const sections = [];
+
+    let setupText = `${poi.count ?? 0} Points of Interest`;
+    if (poi.placement) setupText += `: ${poi.placement}`;
+    if (poi.largerTableAdjustment) setupText += ` ${poi.largerTableAdjustment}`;
+    if ((hardpoints.count ?? 0) > 0) {
+        setupText += ` Die Spieler platzieren abwechselnd ${hardpoints.count} Hardpoints. Mindestabstand: ${hardpoints.minimumDistanceInches ?? 6} Zoll zu ${formatDistanceTargets(hardpoints.minimumDistanceFrom)}.`;
+    } else {
+        setupText += ". Es werden keine Hardpoints verwendet.";
+    }
+    sections.push(["Aufstellung", setupText]);
+
+    const deploymentLines = Array.isArray(pregame.deployment) ? pregame.deployment : [];
+    let deploymentText = "Beide Spieler würfeln je einen D10; bei Gleichstand wird wiederholt. Zusatzwürfel durch Hardpoints oder Unit Rules gelten hier nicht.";
+    if (pregame.winner === "chooses_deployment_edge_and_is_attacker") {
+        deploymentText += " Der Gewinner wählt die Deployment Edge und ist Attacker; der andere Spieler ist Defender und erhält die gegenüberliegende Kante.";
+    } else {
+        deploymentText += " Der Gewinner wählt zuerst eine Deployment Edge und stellt zuerst auf.";
+    }
+    if (deploymentLines.length) deploymentText += " " + deploymentLines.join(" ");
+    deploymentText += pregame.firstActivation === "attacker"
+        ? " Der Attacker aktiviert in Runde 1 zuerst."
+        : " Der Gewinner des Vorbereitungswurfs aktiviert in Runde 1 zuerst.";
+    sections.push(["Deployment", deploymentText]);
+
+    const kill = scoring.destroyedEnemyUnit || {};
+    let scoringText = `Für jede zerstörte gegnerische Unit erhält der Gegner sofort ${kill.points ?? 1} dauerhaften OVP.`;
+    if (objective.type === "permanent_per_round") {
+        scoringText += ` Bei jeder Wertung nach dem Initiativewurf erhält ein Spieler ${objective.pointsPerLockedDownPOI ?? 1} dauerhaften OVP für jeden aktuell gelockten POI. Diese Punkte bleiben auch erhalten, wenn der POI später verloren geht oder zerstört wird.`;
+        if (objective.destroyPOI) scoringText += ` ${objective.destroyPOI}`;
+    } else if (objective.type === "temporary_advantage") {
+        scoringText += ` Wer mehr POIs als der Gegner ${scenario.id === "zero_day" ? "gesichert" : "gelockt"} hat, erhält ${objective.points ?? 1} temporären OVP. Dieser zählt nur solange der Vorteil besteht und entfällt, sobald er verloren geht.`;
+    }
+    if (objective.lockdownDefinition) scoringText += ` Lockdown: ${objective.lockdownDefinition}`;
+    if (objective.secureAction) scoringText += ` ${objective.secureAction}`;
+    if (objective.recapture) scoringText += ` ${objective.recapture}`;
+    sections.push(["Wertung & Sieg", `${scoringText} Nach dem Initiativewurf wird die Wertung geprüft. Ab ${win.immediateLead ?? 0} OVP Vorsprung gewinnt ein Spieler sofort. Nach maximal ${win.maximumRounds ?? 5} Runden gewinnt der Spieler mit den meisten OVP; bei Gleichstand endet die Partie unentschieden.`]);
+
+    if (initiative.securedHardpointBonus) {
+        sections.push(["Initiative", `Beide Spieler würfeln je ${initiative.baseDicePerPlayer ?? 1}W10. Es zählt die Summe aller Würfel. ${initiative.tie === "reroll" ? "Bei Gleichstand wird erneut gewürfelt." : ""} ${initiative.securedHardpointBonus.condition === "player_has_at_least_one_secured_hardpoint" ? "Wer mindestens einen Hardpoint gesichert hat, erhält einen zusätzlichen W10." : ""}`]);
+    }
+
+    (scenario.specialRules || []).forEach(rule => {
+        let description = rule.description || "";
+        if (Array.isArray(rule.effects) && rule.effects.length) description += " " + rule.effects.join(" ");
+        sections.push([rule.name, description]);
+    });
+
+    return {
+        id: scenario.id,
+        name: scenario.name,
+        source: sourceTitle,
+        summary,
+        sections,
+        raw: scenario
+    };
+}
+
+function formatDistanceTargets(targets = []) {
+    const names = {
+        point_of_interest: "POIs",
+        table_edge: "Tischkanten",
+        other_hardpoint: "anderen Hardpoints"
+    };
+    return (targets || []).map(item => names[item] || item).join(", ") || "relevanten Markern";
+}
+
+async function loadScenarioCatalog() {
+    const [standardResponse, matchedResponse] = await Promise.all([
+        fetch("./scenarios/scenarios.json", { cache: "no-cache" }),
+        fetch("./scenarios/matched_play.json", { cache: "no-cache" })
+    ]);
+
+    if (!standardResponse.ok) {
+        throw new Error(`Szenariodaten konnten nicht geladen werden (HTTP ${standardResponse.status}).`);
+    }
+    if (!matchedResponse.ok) {
+        throw new Error(`Matched-Play-Datei konnte nicht geladen werden (HTTP ${matchedResponse.status}).`);
+    }
+
+    const standardData = await standardResponse.json();
+    const matchedData = await matchedResponse.json();
+
+    if (!Array.isArray(standardData.scenarios) || standardData.scenarios.length === 0) {
+        throw new Error("Die Datei scenarios/scenarios.json enthält keine Szenarien.");
+    }
+
+    const standardScenarios = standardData.scenarios.map(item =>
+        standardScenarioToViewModel(item, standardData.source?.title || "Grundregelwerk")
+    );
+
+    // Matched Play bleibt separat. Solange die JSON-Datei noch ein leerer
+    // Platzhalter ist, wird der bisherige App-Eintrag als Übergang verwendet.
+    const matchedFromFile = Array.isArray(matchedData.scenarios)
+        ? matchedData.scenarios.map(item => standardScenarioToViewModel(item, "Matched Play"))
+        : [];
+    const matchedScenario = matchedFromFile[0] || {
+        id: "matched_play",
+        name: "Matched Play Scenario",
+        source: "Supplemental Packet",
+        summary: "2x2 ft bis 3x3 ft · 2 Hardpoints · Quadrantenwertung",
+        sections: [
+            ["Aufstellung", "Die Spieler platzieren abwechselnd 2 Hardpoints. Jeder Hardpoint muss mehr als 4 Zoll von einer Tischkante und einem anderen Hardpoint entfernt sein. Die Quadranten beginnen 6 Zoll von der Kante bei einem 2x2-ft-Tisch beziehungsweise 8 Zoll bei einem 3x3-ft-Tisch."],
+            ["Deployment", "Nach dem Platzieren der Hardpoints würfeln beide Spieler einen D10; Gleichstände werden wiederholt. Der höhere Wurf stellt seine Modelle innerhalb von 4 Zoll einer Tischkante auf, danach stellt der Gegner an der gegenüberliegenden Kante auf. Bis zu eine Unit darf zunächst außerhalb des Tisches bleiben und später infiltrieren. Der Spieler, der zuerst aufgestellt hat, hat in Runde 1 die Initiative."],
+            ["Wertung", "Je 1 Punkt für jede zerstörte gegnerische Unit. Am Spielende würfeln Units, bei denen mehr als 50 % ihrer Modelle zerstört wurden, einen D10: Bei 6+ zählen sie als zerstört. Zusätzlich gibt es 2 Punkte für jeden kontrollierten Quadranten am Ende von Runde 3 und Runde 5."],
+            ["Quadranten kontrollieren", "Der Spieler mit mehr Modellen, die sich vollständig innerhalb eines Quadranten befinden, kontrolliert ihn. Modelle mit Damage Track zählen entsprechend ihrer gesamten Damage-Track-Anzahl als mehrere Modelle."],
+            ["Sieg & Infiltration", "Nach Runde 5 gewinnt der Spieler mit den meisten Punkten. Eine infiltrierende Unit beginnt ihre Activation außerhalb des Tisches und bewegt sich mit ihrer Reposition von der eigenen Deployment Edge auf den Tisch. Danach darf sie eine Action ausführen und kann wegen dieser Bewegung durch Overwatch reagiert werden."]
+        ]
+    };
+
+    SCENARIOS = [...standardScenarios, matchedScenario];
 }
 
 // =========================================
@@ -1808,6 +1873,7 @@ async function initializeApp() {
     try {
         await checkAPI();
 
+        await loadScenarioCatalog();
         gameData = await loadGameData();
         await loadKeywordCatalog();
 
