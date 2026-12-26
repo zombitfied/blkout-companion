@@ -1,0 +1,261 @@
+{
+  "schemaVersion": 1,
+  "fileType": "standardScenarios",
+  "source": {
+    "title": "BLKOUT Digital Rule Book",
+    "pages": [27, 28, 29, 30, 31, 32, 33, 34],
+    "notes": [
+      "Scenario rules are transcribed from the rulebook and structured for app use.",
+      "OVP persistence behavior for objective scoring follows the user's explicit clarifications where the rulebook wording does not specify persistence."
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "dockyard_assault",
+      "name": "Dockyard Assault",
+      "tableSize": { "widthFeet": 2, "heightFeet": 2 },
+      "setup": {
+        "hardpoints": { "count": 2, "placement": "alternate", "minimumDistanceInches": 6, "minimumDistanceFrom": ["point_of_interest", "table_edge", "other_hardpoint"] },
+        "pointsOfInterest": {
+          "count": 2,
+          "placement": "6 inches from non-deployment-edge table edges and 12 inches from a deployment edge",
+          "largerTableAdjustment": "Add 6 inches for each additional foot past 2x2 feet."
+        }
+      },
+      "pregame": {
+        "roll": { "dicePerPlayer": 1, "die": "D10", "rerollTies": true, "bonusDiceAllowed": false },
+        "winner": "chooses_deployment_edge_and_is_attacker",
+        "loser": "opposite_deployment_edge_and_is_defender",
+        "deployment": [
+          "Attacker may place models up to 2 inches onto the table from their deployment edge.",
+          "Defender deploys after the attacker and may do the same."
+        ],
+        "firstActivation": "attacker"
+      },
+      "scoring": {
+        "term": "Overrun Points",
+        "abbreviation": "OVP",
+        "destroyedEnemyUnit": { "points": 1, "type": "permanent", "timing": "immediately_when_unit_is_destroyed" },
+        "objective": {
+          "type": "temporary_advantage",
+          "points": 1,
+          "condition": "player_locks_down_more_points_of_interest_than_opponent",
+          "persistence": "counts_only_while_the_player_has_the_advantage; remove when advantage is lost",
+          "lockdownDefinition": "A controlled model has line of sight to the POI, is within 4 inches of it, and no enemy models are within 6 inches of it."
+        },
+        "checkTiming": "after_initiative_roll_each_round"
+      },
+      "initiative": {
+        "baseDicePerPlayer": 1,
+        "die": "D10",
+        "compare": "sum_of_all_dice",
+        "tie": "reroll",
+        "securedHardpointBonus": { "condition": "player_has_at_least_one_secured_hardpoint", "extraDice": 1 }
+      },
+      "winConditions": {
+        "immediateLead": 2,
+        "immediateLeadMeaning": "OVP more than opponent",
+        "maximumRounds": 5,
+        "afterMaximumRounds": "player_with_most_OVP_wins",
+        "tieAfterMaximumRounds": "draw"
+      },
+      "specialRules": [
+        {
+          "id": "key_terrain",
+          "name": "Key Terrain",
+          "description": "A model may Secure a Hardpoint by spending its Action while in Base-to-Base with it. Remove the Hardpoint from the game.",
+          "effects": ["At least one secured Hardpoint grants one additional D10 for Initiative."]
+        },
+        {
+          "id": "inside_job",
+          "name": "Inside Job",
+          "description": "The Attacker may spend one Control Point when placing a Unit to place that Unit up to 4 inches onto the table."
+        }
+      ]
+    },
+    {
+      "id": "server_defense",
+      "name": "Server Defense",
+      "tableSize": { "widthFeet": 2, "heightFeet": 2 },
+      "setup": {
+        "hardpoints": { "count": 2, "placement": "alternate", "minimumDistanceInches": 6, "minimumDistanceFrom": ["point_of_interest", "table_edge", "other_hardpoint"] },
+        "pointsOfInterest": {
+          "count": 3,
+          "placement": "6 inches from the non-deployment-edge table edge, 12 inches from a deployment edge, and 6 inches from each other",
+          "largerTableAdjustment": "Add 6 inches for each additional foot past 2x2 feet."
+        }
+      },
+      "pregame": {
+        "roll": { "dicePerPlayer": 1, "die": "D10", "rerollTies": true, "bonusDiceAllowed": false },
+        "winner": "chooses_deployment_edge_and_is_attacker",
+        "loser": "opposite_deployment_edge_and_is_defender",
+        "deployment": [
+          "Attacker may place models up to 2 inches onto the table from their deployment edge.",
+          "Defender deploys after the attacker and may do the same."
+        ],
+        "firstActivation": "attacker"
+      },
+      "scoring": {
+        "term": "Overrun Points",
+        "abbreviation": "OVP",
+        "destroyedEnemyUnit": { "points": 1, "type": "permanent", "timing": "immediately_when_unit_is_destroyed" },
+        "objective": {
+          "type": "permanent_per_round",
+          "pointsPerLockedDownPOI": 1,
+          "condition": "each_point_of_interest_locked_down_by_player_at_round_scoring_check",
+          "persistence": "add earned points permanently; points are not lost if the POI is later lost or destroyed",
+          "lockdownDefinition": "A controlled model has line of sight to the POI, is within 4 inches of it, and no enemy models are within 6 inches of it.",
+          "destroyPOI": "A player may destroy a POI by applying 3 Successes to it in one Shoot Action. A destroyed POI cannot be Locked Down."
+        },
+        "checkTiming": "after_initiative_roll_each_round"
+      },
+      "initiative": {
+        "baseDicePerPlayer": 1,
+        "die": "D10",
+        "compare": "sum_of_all_dice",
+        "tie": "reroll",
+        "securedHardpointBonus": { "condition": "player_has_at_least_one_secured_hardpoint", "extraDice": 1 }
+      },
+      "winConditions": {
+        "immediateLead": 3,
+        "immediateLeadMeaning": "OVP more than opponent",
+        "maximumRounds": 5,
+        "afterMaximumRounds": "player_with_most_OVP_wins",
+        "tieAfterMaximumRounds": "draw"
+      },
+      "specialRules": [
+        {
+          "id": "key_terrain",
+          "name": "Key Terrain",
+          "description": "A model may Secure a Hardpoint by spending its Action while in Base-to-Base with it. Remove the Hardpoint from the game.",
+          "effects": [
+            "At least one secured Hardpoint grants one additional D10 for Initiative.",
+            "A player may spend a secured Hardpoint to ignore one enemy model that would otherwise prevent that player from Locking Down a POI when measuring Overrun Points."
+          ]
+        },
+        {
+          "id": "alerted",
+          "name": "Alerted",
+          "description": "The Defender may spend one Control Point when placing a Unit to place that Unit up to 4 inches onto the table."
+        }
+      ]
+    },
+    {
+      "id": "hvt_evac",
+      "name": "HVT EVAC",
+      "tableSize": { "widthFeet": 2, "heightFeet": 2 },
+      "setup": {
+        "hardpoints": { "count": 2, "placement": "alternate", "minimumDistanceInches": 6, "minimumDistanceFrom": ["point_of_interest", "table_edge", "other_hardpoint"] },
+        "pointsOfInterest": { "count": 4, "placement": "one in the center of each table quadrant" }
+      },
+      "pregame": {
+        "roll": { "dicePerPlayer": 1, "die": "D10", "rerollTies": true, "bonusDiceAllowed": false },
+        "winner": "chooses_deployment_edge_and_deploys_first",
+        "loser": "deploys_after_winner",
+        "deployment": [
+          "Winner may place models within 2 inches of their chosen deployment edge.",
+          "The other player then places models within 2 inches of their deployment edge."
+        ],
+        "firstActivation": "pregame_roll_winner"
+      },
+      "scoring": {
+        "term": "Overrun Points",
+        "abbreviation": "OVP",
+        "destroyedEnemyUnit": { "points": 1, "type": "permanent", "timing": "immediately_when_unit_is_destroyed" },
+        "objective": {
+          "type": "temporary_advantage",
+          "points": 1,
+          "condition": "player_locks_down_more_points_of_interest_than_opponent",
+          "persistence": "counts_only_while_the_player_has_the_advantage; remove when advantage is lost",
+          "lockdownDefinition": "A controlled model has line of sight to the POI, is within 4 inches of it, and no enemy models are within 6 inches of it."
+        },
+        "checkTiming": "after_initiative_roll_each_round"
+      },
+      "initiative": {
+        "baseDicePerPlayer": 1,
+        "die": "D10",
+        "compare": "sum_of_all_dice",
+        "tie": "reroll",
+        "securedHardpointBonus": { "condition": "player_has_at_least_one_secured_hardpoint", "extraDice": 1 }
+      },
+      "winConditions": {
+        "immediateLead": 2,
+        "immediateLeadMeaning": "OVP more than opponent",
+        "maximumRounds": 5,
+        "afterMaximumRounds": "player_with_most_OVP_wins",
+        "tieAfterMaximumRounds": "draw"
+      },
+      "specialRules": [
+        {
+          "id": "come_with_me",
+          "name": "Come With Me!",
+          "description": "After measuring Overrun Points, an Infantry model in Base-to-Base with a POI may gain an Engaged Token to move both the model and the POI up to 2 inches. A POI may only be moved once per Operations."
+        },
+        {
+          "id": "drone_swarms",
+          "name": "Drone Swarms",
+          "description": "A model may Secure a Hardpoint by spending its Action while in Base-to-Base with it. Remove the Hardpoint from the game.",
+          "effects": ["A player may spend a secured Hardpoint to place a 25mm Token anywhere on the table. All Infantry within 2 inches must make an Armor Check, suffering one point of Damage for each D10 that rolls under their Armor."]
+        }
+      ]
+    },
+    {
+      "id": "zero_day",
+      "name": "Zero Day",
+      "tableSize": { "widthFeet": 3, "heightFeet": 3 },
+      "setup": {
+        "hardpoints": { "count": 0 },
+        "pointsOfInterest": { "count": 4, "placement": "one in the center of each table quadrant" }
+      },
+      "pregame": {
+        "roll": { "dicePerPlayer": 1, "die": "D10", "rerollTies": true, "bonusDiceAllowed": false },
+        "winner": "chooses_deployment_edge_and_deploys_first",
+        "loser": "deploys_after_winner",
+        "deployment": [
+          "Winner may place models within 2 inches of their chosen deployment edge.",
+          "The other player then places models within 2 inches of their deployment edge."
+        ],
+        "firstActivation": "pregame_roll_winner"
+      },
+      "scoring": {
+        "term": "Overrun Points",
+        "abbreviation": "OVP",
+        "destroyedEnemyUnit": { "points": 1, "type": "permanent", "timing": "immediately_when_unit_is_destroyed" },
+        "objective": {
+          "type": "temporary_advantage",
+          "points": 1,
+          "condition": "player_has_secured_more_points_of_interest_than_opponent",
+          "persistence": "counts_only_while_the_player_has_the_advantage; remove when advantage is lost",
+          "secureAction": "A model may Secure a POI by spending its Action while in Base-to-Base with it.",
+          "recapture": "A player may Secure a POI already Secured by the opponent; it then becomes unsecured for the opponent."
+        },
+        "checkTiming": "after_initiative_roll_each_round"
+      },
+      "initiative": {
+        "baseDicePerPlayer": 1,
+        "die": "D10",
+        "compare": "sum_of_all_dice",
+        "tie": "reroll"
+      },
+      "winConditions": {
+        "immediateLead": 2,
+        "immediateLeadMeaning": "OVP more than opponent",
+        "maximumRounds": 5,
+        "afterMaximumRounds": "player_with_most_OVP_wins",
+        "tieAfterMaximumRounds": "draw"
+      },
+      "specialRules": [
+        {
+          "id": "jacked_in",
+          "name": "Jacked In",
+          "description": "Only a model with a Data Spike may Secure a POI. A Grunt may Secure a POI but must use one of its Unit's Combat Loads."
+        },
+        {
+          "id": "drop_in",
+          "name": "Drop In",
+          "description": "A player who has Secured two POIs may, instead of Activating, spend 3 Control Points to place a Duster Unit of their choice within 4 inches of their Deployment Edge. The Duster Unit receives an Activation Marker, is added to their Group, and comes under their control."
+        }
+      ]
+    }
+  ]
+}

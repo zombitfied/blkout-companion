@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "fileType": "matchedPlayScenarios",
+  "status": "not_yet_populated",
+  "notes": [
+    "Matched Play is intentionally kept separate from the four standard scenarios.",
+    "The current app's Matched Play selection and its special-rule choices must be preserved during integration.",
+    "No scoring, setup, or win-condition rules are invented here. Populate this file when the Matched Play rule source is available and reviewed."
+  ],
+  "scenarios": []
+}
